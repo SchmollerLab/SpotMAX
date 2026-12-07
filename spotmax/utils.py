@@ -34,7 +34,7 @@ import colorsys
 from math import log, pow, floor, sqrt
 
 from . import last_cli_log_file_path
-from . import GUI_INSTALLED
+from . import GUI_INSTALLED, ACDC_PACKAGE_LAYOUT
 from . import DFs_FILENAMES
 from . import valid_true_bool_str, valid_false_bool_str
 from . import rng
@@ -47,15 +47,21 @@ if GUI_INSTALLED:
 
     from qtpy.QtCore import QTimer
 
-    from cellacdc import apps as acdc_apps
-    from cellacdc import widgets as acdc_widgets
     from cellacdc.plot import imshow
 
     from . import widgets
 
     GUI_INSTALLED = True
 
-from cellacdc import myutils as acdc_myutils
+if ACDC_PACKAGE_LAYOUT:
+    from cellacdc.myutils import (
+        app_info as acdc_app_info,
+        filesystem as acdc_filesystem,
+    )
+else:
+    # Cell-ACDC <= 1.9.0
+    from cellacdc import myutils as acdc_app_info
+    from cellacdc import myutils as acdc_filesystem
 from cellacdc import load as acdc_load
 
 from . import is_mac, is_linux, printl, settings_path, io
@@ -96,12 +102,12 @@ def check_cli_file_path(file_path, desc='parameters'):
 
 def setup_cli_logger(name='spotmax_cli', custom_logs_folderpath=None): 
     from . import logs_path 
-    acdc_myutils.delete_older_log_files(logs_path)
+    acdc_app_info.delete_older_log_files(logs_path)
     
     if custom_logs_folderpath is None:
         custom_logs_folderpath = logs_path
     
-    logger = acdc_myutils.Logger(name='spotmax-logger', module=name)
+    logger = acdc_app_info.Logger(name='spotmax-logger', module=name)
     sys.stdout = logger
 
     if not os.path.exists(custom_logs_folderpath):
@@ -116,7 +122,7 @@ def setup_cli_logger(name='spotmax_cli', custom_logs_folderpath=None):
     logger._file_handler = output_file_handler
     logger.addHandler(output_file_handler)
     
-    acdc_myutils._log_system_info(logger, log_path, is_cli=True)
+    acdc_app_info._log_system_info(logger, log_path, is_cli=True)
 
     # stdout_handler = logging.StreamHandler(sys.stdout)    
     # logger.addHandler(stdout_handler)
@@ -991,7 +997,7 @@ def resolve_path(rel_or_abs_path, abs_path=''):
     
 def get_runs_num_and_desc(exp_path, pos_foldernames=None):
     if pos_foldernames is None:
-        pos_foldernames = acdc_myutils.get_pos_foldernames(exp_path)
+        pos_foldernames = acdc_filesystem.get_pos_foldernames(exp_path)
     
     all_runs_desc = set()
     for pos in pos_foldernames:
@@ -1000,7 +1006,7 @@ def get_runs_num_and_desc(exp_path, pos_foldernames=None):
         if not os.path.exists(spotmax_output_path):
             continue
         
-        for file in acdc_myutils.listdir(spotmax_output_path):
+        for file in acdc_filesystem.listdir(spotmax_output_path):
             parts = io.df_spots_filename_parts(file)
             run_num, df_id, df_text, desc, ext = parts
             if not desc.endswith('aggregated'):
@@ -1538,7 +1544,11 @@ def random_choice_pos_foldernames(pos_foldernames, train_perc=80, val_perc=20):
     return train_positions, val_positions
 
 def get_git_branch_name():
-    from cellacdc.myutils import _subprocess_run_command
+    if ACDC_PACKAGE_LAYOUT:
+        from cellacdc.myutils.installs import _subprocess_run_command
+    else:
+        # Cell-ACDC <= 1.9.0
+        from cellacdc.myutils import _subprocess_run_command
 
     command = f'git -C "{SpotMAX_path}" rev-parse --abbrev-ref HEAD'
     output = _subprocess_run_command(
@@ -1548,7 +1558,11 @@ def get_git_branch_name():
     return branch_name
 
 def get_git_remote_repos_names():
-    from cellacdc.myutils import _subprocess_run_command
+    if ACDC_PACKAGE_LAYOUT:
+        from cellacdc.myutils.installs import _subprocess_run_command
+    else:
+        # Cell-ACDC <= 1.9.0
+        from cellacdc.myutils import _subprocess_run_command
 
     command = (
         f'git -C "{SpotMAX_path}" remote -v'
@@ -1565,7 +1579,11 @@ def get_info_version_text(
         is_cli=False, include_platform=True, cli_formatted_text=True
     ):
     from spotmax import read_version, spotmax_path
-    from cellacdc.myutils import get_date_from_version
+    if ACDC_PACKAGE_LAYOUT:
+        from cellacdc.myutils.app_info import get_date_from_version
+    else:
+        # Cell-ACDC <= 1.9.0
+        from cellacdc.myutils import get_date_from_version
     version = read_version()
     release_date = get_date_from_version(version, package='spotmax')
     py_ver = sys.version_info

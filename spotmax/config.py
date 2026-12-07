@@ -17,8 +17,6 @@ if GUI_INSTALLED:
     from qtpy.QtGui import QFont
     from qtpy.QtCore import QObject, Signal, qInstallMessageHandler
 
-    from cellacdc import apps as acdc_apps
-    from cellacdc import widgets as acdc_widgets
 
     from . import widgets
 else:
@@ -692,7 +690,7 @@ def _configuration_params():
             'addApplyButton': False,
             'addBrowseButton': False,
             'addEditButton': False,
-            'formWidgetFunc': 'acdc_widgets.Toggle',
+            'formWidgetFunc': 'acdc_widgets_push_buttons.Toggle',
             'actions': None,
             'dtype': get_bool, 
             'parser_arg': 'disable_final_report'
@@ -706,7 +704,7 @@ def _configuration_params():
             'addApplyButton': False,
             'addBrowseButton': False,
             'addAutoButton': False,
-            'formWidgetFunc': 'acdc_widgets.Toggle',
+            'formWidgetFunc': 'acdc_widgets_push_buttons.Toggle',
             'actions': None,
             'dtype': get_bool, 
             'parser_arg': 'force_default_values'
@@ -720,7 +718,7 @@ def _configuration_params():
             'addApplyButton': False,
             'addBrowseButton': False,
             'addAutoButton': False,
-            'formWidgetFunc': 'acdc_widgets.Toggle',
+            'formWidgetFunc': 'acdc_widgets_push_buttons.Toggle',
             'actions': None,
             'dtype': get_bool, 
             'parser_arg': 'raise_on_critical'
@@ -734,7 +732,7 @@ def _configuration_params():
             'addApplyButton': False,
             'addBrowseButton': False,
             'addAutoButton': False,
-            'formWidgetFunc': 'acdc_widgets.Toggle',
+            'formWidgetFunc': 'acdc_widgets_push_buttons.Toggle',
             'actions': None,
             'dtype': get_bool, 
             'parser_arg': 'gpu'
@@ -762,7 +760,7 @@ def _configuration_params():
             'addApplyButton': False,
             'addBrowseButton': False,
             'addAutoButton': False,
-            'formWidgetFunc': 'acdc_widgets.Toggle',
+            'formWidgetFunc': 'acdc_widgets_push_buttons.Toggle',
             'actions': None,
             'dtype': get_bool, 
             'parser_arg': 'reduce_verbosity'
@@ -780,7 +778,7 @@ def _metadata_params():
             'addComputeButton': False,
             'addApplyButton': False,
             'addAutoButton': False,
-            'formWidgetFunc': 'acdc_widgets.IntLineEdit',
+            'formWidgetFunc': 'acdc_widgets_line_edits.IntLineEdit',
             'actions': None,
             'dtype': int,
             'valueSetter': 'setValue',
@@ -794,7 +792,7 @@ def _metadata_params():
             'addComputeButton': False,
             'addApplyButton': False,
             'addAutoButton': False,
-            'formWidgetFunc': 'acdc_widgets.IntLineEdit',
+            'formWidgetFunc': 'acdc_widgets_line_edits.IntLineEdit',
             'actions': None,
             'dtype': int,
             'valueSetter': 'setValue',
@@ -808,7 +806,7 @@ def _metadata_params():
             'addComputeButton': False,
             'addApplyButton': False,
             'addAutoButton': False,
-            'formWidgetFunc': 'acdc_widgets.IntLineEdit',
+            'formWidgetFunc': 'acdc_widgets_line_edits.IntLineEdit',
             'actions': (
                 ('valueChanged', 'SizeZchanged'),
             ),
@@ -966,7 +964,7 @@ def _pre_processing_params():
             'addInfoButton': True,
             'addComputeButton': False,
             'addApplyButton': False,
-            'formWidgetFunc': 'acdc_widgets.Toggle',
+            'formWidgetFunc': 'acdc_widgets_push_buttons.Toggle',
             'actions': None,
             'dtype': get_bool
         },
@@ -977,7 +975,7 @@ def _pre_processing_params():
             'addInfoButton': True,
             'addComputeButton': False,
             'addApplyButton': False,
-            'formWidgetFunc': 'acdc_widgets.Toggle',
+            'formWidgetFunc': 'acdc_widgets_push_buttons.Toggle',
             'actions': None,
             'dtype': get_bool
         },
@@ -988,7 +986,7 @@ def _pre_processing_params():
             'addInfoButton': True,
             'addComputeButton': True,
             'addApplyButton': False,
-            'formWidgetFunc': 'acdc_widgets.Toggle',
+            'formWidgetFunc': 'acdc_widgets_push_buttons.Toggle',
             'actions': None,
             'dtype': get_bool
         },
@@ -1010,7 +1008,7 @@ def _pre_processing_params():
             'addInfoButton': True,
             'addComputeButton': True,
             'addApplyButton': False,
-            'formWidgetFunc': 'acdc_widgets.Toggle',
+            'formWidgetFunc': 'acdc_widgets_push_buttons.Toggle',
             'actions': None,
             'dtype': get_bool
         },
@@ -1038,7 +1036,7 @@ def _ref_ch_params():
             'addInfoButton': True,
             'addComputeButton': False,
             'addApplyButton': False,
-            'formWidgetFunc': 'acdc_widgets.Toggle',
+            'formWidgetFunc': 'acdc_widgets_push_buttons.Toggle',
             'actions': None,
             'dtype': get_bool
         },
@@ -1049,7 +1047,7 @@ def _ref_ch_params():
             'addInfoButton': True,
             'addComputeButton': False,
             'addApplyButton': False,
-            'formWidgetFunc': 'acdc_widgets.Toggle',
+            'formWidgetFunc': 'acdc_widgets_push_buttons.Toggle',
             'actions': None,
             'dtype': get_bool,
             'isOptional': True
@@ -1061,7 +1059,7 @@ def _ref_ch_params():
             'addInfoButton': True,
             'addComputeButton': False,
             'addApplyButton': False,
-            'formWidgetFunc': 'acdc_widgets.Toggle',
+            'formWidgetFunc': 'acdc_widgets_push_buttons.Toggle',
             'actions': None,
             'dtype': get_bool,
             'isOptional': True
@@ -1073,7 +1071,7 @@ def _ref_ch_params():
             'addInfoButton': True,
             'addComputeButton': False,
             'addApplyButton': False,
-            'formWidgetFunc': 'acdc_widgets.Toggle',
+            'formWidgetFunc': 'acdc_widgets_push_buttons.Toggle',
             'actions': None,
             'dtype': get_bool,
             'isOptional': True
@@ -1085,7 +1083,7 @@ def _ref_ch_params():
             'addInfoButton': True,
             'addComputeButton': False,
             'addApplyButton': False,
-            'formWidgetFunc': 'acdc_widgets.Toggle',
+            'formWidgetFunc': 'acdc_widgets_push_buttons.Toggle',
             'actions': None,
             'dtype': get_bool,
             'isOptional': True
@@ -1097,7 +1095,7 @@ def _ref_ch_params():
             'addInfoButton': True,
             'addComputeButton': False,
             'addApplyButton': False,
-            'formWidgetFunc': 'acdc_widgets.Toggle',
+            'formWidgetFunc': 'acdc_widgets_push_buttons.Toggle',
             'actions': None,
             'dtype': get_bool,
             'isOptional': True
@@ -1120,7 +1118,7 @@ def _ref_ch_params():
             'addInfoButton': True,
             'addComputeButton': True,
             'addApplyButton': False,
-            'formWidgetFunc': 'acdc_widgets.VectorLineEdit',
+            'formWidgetFunc': 'acdc_widgets_line_edits.VectorLineEdit',
             'actions': None,
             'dtype': get_ridge_sigmas
         },
@@ -1154,7 +1152,7 @@ def _ref_ch_params():
             'addInfoButton': True,
             'addComputeButton': False,
             'addApplyButton': False,
-            'formWidgetFunc': 'acdc_widgets.Toggle',
+            'formWidgetFunc': 'acdc_widgets_push_buttons.Toggle',
             'actions': None,
             'dtype': get_bool, 
             'ignoreIfMissing': True,
@@ -1167,7 +1165,7 @@ def _ref_ch_params():
             'addInfoButton': True,
             'addComputeButton': False,
             'addApplyButton': False,
-            'formWidgetFunc': 'acdc_widgets.Toggle',
+            'formWidgetFunc': 'acdc_widgets_push_buttons.Toggle',
             'actions': None,
             'dtype': get_bool, 
             'ignoreIfMissing': True,
@@ -1195,7 +1193,7 @@ def _ref_ch_params():
             'addInfoButton': True,
             'addComputeButton': False,
             'addApplyButton': False,
-            'formWidgetFunc': 'acdc_widgets.Toggle',
+            'formWidgetFunc': 'acdc_widgets_push_buttons.Toggle',
             'actions': None,
             'dtype': get_bool, 
             'ignoreIfMissing': True,
@@ -1208,7 +1206,7 @@ def _ref_ch_params():
             'addInfoButton': True,
             'addComputeButton': False,
             'addApplyButton': False,
-            'formWidgetFunc': 'acdc_widgets.Toggle',
+            'formWidgetFunc': 'acdc_widgets_push_buttons.Toggle',
             'actions': None,
             'dtype': get_bool,
             'isOptional': True
@@ -1220,7 +1218,7 @@ def _ref_ch_params():
             'addInfoButton': True,
             'addComputeButton': False,
             'addApplyButton': False,
-            'formWidgetFunc': 'acdc_widgets.Toggle',
+            'formWidgetFunc': 'acdc_widgets_push_buttons.Toggle',
             'actions': None,
             'dtype': get_bool,
             'isOptional': True
@@ -1318,7 +1316,7 @@ def _spots_ch_params():
             'addInfoButton': True,
             'addComputeButton': False,
             'addApplyButton': False,
-            'formWidgetFunc': 'acdc_widgets.Toggle',
+            'formWidgetFunc': 'acdc_widgets_push_buttons.Toggle',
             'actions': None,
             'dtype': get_bool,
             'isOptional': True
@@ -1330,7 +1328,7 @@ def _spots_ch_params():
             'addInfoButton': True,
             'addComputeButton': False,
             'addApplyButton': False,
-            'formWidgetFunc': 'acdc_widgets.Toggle',
+            'formWidgetFunc': 'acdc_widgets_push_buttons.Toggle',
             'dtype': get_bool, 
             'actions': (
                 ('toggled', 'doSpotFitToggled'),
@@ -1343,7 +1341,7 @@ def _spots_ch_params():
             'addInfoButton': True,
             'addComputeButton': False,
             'addApplyButton': False,
-            'formWidgetFunc': 'acdc_widgets.Toggle',
+            'formWidgetFunc': 'acdc_widgets_push_buttons.Toggle',
             'actions': None,
             'dtype': get_bool, 
             'parentActivator': ('Spots channel', 'doSpotFit'),
@@ -1356,7 +1354,7 @@ def _spots_ch_params():
             'addInfoButton': True,
             'addComputeButton': False,
             'addApplyButton': False,
-            'formWidgetFunc': 'acdc_widgets.Toggle',
+            'formWidgetFunc': 'acdc_widgets_push_buttons.Toggle',
             'actions': None,
             'dtype': get_bool, 
             'parentActivator': ('Spots channel', 'doSpotFit'),
@@ -1384,7 +1382,7 @@ def _spots_ch_params():
             'addInfoButton': True,
             'addComputeButton': False,
             'addApplyButton': False,
-            'formWidgetFunc': 'acdc_widgets.Toggle',
+            'formWidgetFunc': 'acdc_widgets_push_buttons.Toggle',
             'actions': None,
             'dtype': get_bool,
             'isOptional': True
@@ -1412,7 +1410,7 @@ def _spots_ch_params():
             'addInfoButton': True,
             'addComputeButton': False,
             'addApplyButton': False,
-            'formWidgetFunc': 'acdc_widgets.Toggle',
+            'formWidgetFunc': 'acdc_widgets_push_buttons.Toggle',
             'actions': None,
             'dtype': get_bool,
             'isOptional': True
@@ -1424,7 +1422,7 @@ def _spots_ch_params():
             'addInfoButton': True,
             'addComputeButton': False,
             'addApplyButton': False,
-            'formWidgetFunc': 'acdc_widgets.Toggle',
+            'formWidgetFunc': 'acdc_widgets_push_buttons.Toggle',
             'actions': None,
             'dtype': get_bool,
             'isOptional': True

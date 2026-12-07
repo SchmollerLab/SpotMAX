@@ -41,11 +41,44 @@ from qtpy.QtWidgets import (
 
 import pyqtgraph as pg
 
-from cellacdc import apps as acdc_apps
-from cellacdc import widgets as acdc_widgets
+from . import ACDC_PACKAGE_LAYOUT
+if ACDC_PACKAGE_LAYOUT:
+    from cellacdc.shared.dialogs import (
+        combine_measurements as acdc_dialogs_combine_measurements,
+        generic as acdc_dialogs_generic,
+        model_params as acdc_dialogs_model_params,
+    )
+    from cellacdc.shared.widgets import (
+        basic_widgets as acdc_widgets_basic_widgets,
+        item_views as acdc_widgets_item_views,
+        line_edits as acdc_widgets_line_edits,
+        message_box as acdc_widgets_message_box,
+        numeric_inputs as acdc_widgets_numeric_inputs,
+        plot_items as acdc_widgets_plot_items,
+        push_buttons as acdc_widgets_push_buttons,
+        toolbars as acdc_widgets_toolbars,
+    )
+    from cellacdc.myutils import (
+        filesystem as acdc_filesystem,
+        segm_models as acdc_segm_models,
+    )
+else:
+    # Cell-ACDC <= 1.9.0
+    from cellacdc import apps as acdc_dialogs_combine_measurements
+    from cellacdc import apps as acdc_dialogs_generic
+    from cellacdc import apps as acdc_dialogs_model_params
+    from cellacdc import widgets as acdc_widgets_basic_widgets
+    from cellacdc import widgets as acdc_widgets_item_views
+    from cellacdc import widgets as acdc_widgets_line_edits
+    from cellacdc import widgets as acdc_widgets_message_box
+    from cellacdc import widgets as acdc_widgets_numeric_inputs
+    from cellacdc import widgets as acdc_widgets_plot_items
+    from cellacdc import widgets as acdc_widgets_push_buttons
+    from cellacdc import widgets as acdc_widgets_toolbars
+    from cellacdc import myutils as acdc_filesystem
+    from cellacdc import myutils as acdc_segm_models
 from cellacdc import load as acdc_load
 from cellacdc._palettes import lineedit_invalid_entry_stylesheet
-from cellacdc import myutils as acdc_myutils
 
 try:
     from cellacdc.regex import float_regex
@@ -138,27 +171,27 @@ def getMathLabels(text, parent=None):
             labels.append(mathTeXLabel(tex_txt, parent))
     return labels
 
-class showPushButton(acdc_widgets.PushButton):
+class showPushButton(acdc_widgets_push_buttons.PushButton):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.setIcon(QIcon(':magnGlass.svg'))
 
-class TunePushButton(acdc_widgets.PushButton):
+class TunePushButton(acdc_widgets_push_buttons.PushButton):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.setIcon(QIcon(':tune.svg'))
 
-class PointsLayerButton(acdc_widgets.PushButton):
+class PointsLayerButton(acdc_widgets_push_buttons.PushButton):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.setIcon(QIcon(':pointsLayer.svg'))
 
-class ReferenceChannelButton(acdc_widgets.PushButton):
+class ReferenceChannelButton(acdc_widgets_push_buttons.PushButton):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.setIcon(QIcon(':overlay_labels.svg'))
 
-class BothChannelsButton(acdc_widgets.PushButton):
+class BothChannelsButton(acdc_widgets_push_buttons.PushButton):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.setIcon(self._make_icon())
@@ -189,27 +222,27 @@ class BothChannelsButton(acdc_widgets.PushButton):
         painter.end()
         return QIcon(pixmap)
 
-class applyPushButton(acdc_widgets.PushButton):
+class applyPushButton(acdc_widgets_push_buttons.PushButton):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.setIcon(QIcon(':magnGlass.svg'))
 
-class computePushButton(acdc_widgets.PushButton):
+class computePushButton(acdc_widgets_push_buttons.PushButton):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.setIcon(QIcon(':compute.svg'))
 
-class AcdcLogoPushButton(acdc_widgets.PushButton):
+class AcdcLogoPushButton(acdc_widgets_push_buttons.PushButton):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.setIcon(QIcon(':logo.svg'))
 
-class LoadFromFilePushButton(acdc_widgets.PushButton):
+class LoadFromFilePushButton(acdc_widgets_push_buttons.PushButton):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.setIcon(QIcon(':load_annotation.svg'))
 
-class lessThanPushButton(acdc_widgets.PushButton):
+class lessThanPushButton(acdc_widgets_push_buttons.PushButton):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.setIcon(QIcon(':less_than.svg'))
@@ -217,7 +250,7 @@ class lessThanPushButton(acdc_widgets.PushButton):
         if flat is not None:
             self.setFlat(True)
 
-class RunSpotMaxButton(acdc_widgets.PushButton):
+class RunSpotMaxButton(acdc_widgets_push_buttons.PushButton):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.setIcon(QIcon(':cog_play.svg'))
@@ -254,7 +287,7 @@ class AutoTuningButton(QPushButton):
             self.setIcon(QIcon(':tune.svg'))
         self.sigToggled.emit(self, checked)
 
-class TrainSpotmaxAIButton(acdc_widgets.TrainPushButton):
+class TrainSpotmaxAIButton(acdc_widgets_push_buttons.TrainPushButton):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.setToolTip(
@@ -265,7 +298,7 @@ class TrainSpotmaxAIButton(acdc_widgets.TrainPushButton):
     def onClicked(self):
         dialogs.setupSpotmaxAiTraining()
 
-class IsFieldSetButton(acdc_widgets.PushButton):
+class IsFieldSetButton(acdc_widgets_push_buttons.PushButton):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         flat = kwargs.get('flat', True)
@@ -281,7 +314,7 @@ class IsFieldSetButton(acdc_widgets.PushButton):
             self.setIcon(QIcon(':orange_question_mark.svg'))
             self.setToolTip('This value/parameter is not set yet')
 
-class AddAutoTunePointsButton(acdc_widgets.CrossCursorPointButton):
+class AddAutoTunePointsButton(acdc_widgets_push_buttons.CrossCursorPointButton):
     sigToggled = Signal(object, bool)
 
     def __init__(self, *args, **kwargs):
@@ -313,7 +346,7 @@ class AddAutoTunePointsButton(acdc_widgets.CrossCursorPointButton):
         self.setText(f'   Adding points{dots}{spaces}    ')
         self._counter += 1
 
-class ShowDetailsLabel(acdc_widgets.QClickableLabel):
+class ShowDetailsLabel(acdc_widgets_basic_widgets.QClickableLabel):
     sigToggled = Signal(bool)
 
     def __init__(self, txt: str, parent=None):
@@ -506,7 +539,7 @@ class FeatureSelectorButton(QPushButton):
         # self.setMinimumHeight(h+5)
         self.setText(currentText)
 
-class FeatureSelectorDialog(acdc_apps.TreeSelectorDialog):
+class FeatureSelectorDialog(acdc_dialogs_generic.TreeSelectorDialog):
     sigClose = Signal()
     sigValueSelected = Signal(str)
 
@@ -526,7 +559,7 @@ class FeatureSelectorDialog(acdc_apps.TreeSelectorDialog):
         )
         self.addTree(features_groups)
 
-        infoButton = acdc_widgets.helpPushButton('Help...')
+        infoButton = acdc_widgets_push_buttons.helpPushButton('Help...')
         infoButton.clicked.connect(self.openDocsWebpage)
         
         self.buttonsLayout.insertWidget(3, infoButton)
@@ -577,7 +610,7 @@ class CheckableSpinBoxWidgets:
         if isFloat:
             self.spinbox = FloatLineEdit()
         else:
-            self.spinbox = acdc_widgets.SpinBox()
+            self.spinbox = acdc_widgets_numeric_inputs.SpinBox()
         self.checkbox = QCheckBox('Activate')
         self.spinbox.setEnabled(False)
         self.checkbox.toggled.connect(self.spinbox.setEnabled)
@@ -719,7 +752,7 @@ class GopFeaturesAndThresholdsGroupbox(QGroupBox):
             category=category, withParenthesis=True
         )
         firstSelector.logicStatementCombobox = logicStatementCombobox
-        self.addButton = acdc_widgets.addPushButton('  Add feature    ')
+        self.addButton = acdc_widgets_push_buttons.addPushButton('  Add feature    ')
         self.addButton.setSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
         )
@@ -779,7 +812,7 @@ class GopFeaturesAndThresholdsGroupbox(QGroupBox):
             category=self._category, withParenthesis=True
         )
         selector.logicStatementCombobox = logicStatementCombobox
-        delButton = acdc_widgets.delPushButton('Remove feature')
+        delButton = acdc_widgets_push_buttons.delPushButton('Remove feature')
         delButton.setSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
         )
@@ -986,7 +1019,7 @@ class SpotPredictionMethodWidget(QWidget):
         items = ['Thresholding', 'spotMAX AI', 'BioImage.IO model', 'Spotiflow']
         self.combobox.addItems(items)
         
-        self.configButton = acdc_widgets.setPushButton()
+        self.configButton = acdc_widgets_push_buttons.setPushButton()
         self.configButton.setDisabled(True)
         
         self.trainSmaxAiButton = TrainSpotmaxAIButton()
@@ -1108,9 +1141,9 @@ class SpotPredictionMethodWidget(QWidget):
     
     def _promptConfigNeuralNet(self):
         model = self._importModel()
-        init_params, segment_params = acdc_myutils.getModelArgSpec(model)
+        init_params, segment_params = acdc_segm_models.getModelArgSpec(model)
         url = model.url_help()
-        win = acdc_apps.QDialogModelParams(
+        win = acdc_dialogs_model_params.QDialogModelParams(
             init_params,
             segment_params,
             'SpotMAX AI', 
@@ -1176,9 +1209,9 @@ class SpotPredictionMethodWidget(QWidget):
     
     def _promptConfigSpotiflowModel(self):
         from spotmax.Spotiflow import spotiflow_smax_model as model
-        init_params, segment_params = acdc_myutils.getModelArgSpec(model)
+        init_params, segment_params = acdc_segm_models.getModelArgSpec(model)
         url = model.url_help()
-        win = acdc_apps.QDialogModelParams(
+        win = acdc_dialogs_model_params.QDialogModelParams(
             init_params,
             segment_params,
             'Spotiflow', 
@@ -1481,7 +1514,7 @@ class formWidget(QWidget):
             if useEditableLabel:
                 self.labelLeft = EditableLabel(labelTextLeft)
             else:
-                self.labelLeft = acdc_widgets.QClickableLabel(widget)
+                self.labelLeft = acdc_widgets_basic_widgets.QClickableLabel(widget)
                 self.labelLeft.setText(labelTextLeft)
             self.labelLeft.setFont(font)
         
@@ -1489,7 +1522,7 @@ class formWidget(QWidget):
 
         self.labelMiddle = None
         if labelTextMiddle:
-            self.labelMiddle = acdc_widgets.QClickableLabel(widget)
+            self.labelMiddle = acdc_widgets_basic_widgets.QClickableLabel(widget)
             self.labelMiddle.setText(labelTextMiddle)
             self.labelMiddle.setFont(font)
             self.items.append(self.labelMiddle)
@@ -1501,7 +1534,7 @@ class formWidget(QWidget):
         else:
             self.items.append(widget)
 
-        self.labelRight = acdc_widgets.QClickableLabel(widget)
+        self.labelRight = acdc_widgets_basic_widgets.QClickableLabel(widget)
         self.labelRight.setText(labelTextRight)
         self.labelRight.setFont(font)
         self.items.append(self.labelRight)
@@ -1509,14 +1542,14 @@ class formWidget(QWidget):
         self.addFieldButton = None
         if addAddFieldButton:
             self.fieldIdx = 0
-            addFieldButton = acdc_widgets.addPushButton()
+            addFieldButton = acdc_widgets_push_buttons.addPushButton()
             addFieldButton.setToolTip('Add new entry')
             addFieldButton.clicked.connect(self.addField)
             self.addFieldButton = addFieldButton
             self.items.append(addFieldButton)
 
         if addInfoButton:
-            infoButton = acdc_widgets.infoPushButton(self)
+            infoButton = acdc_widgets_push_buttons.infoPushButton(self)
             infoButton.setCursor(Qt.WhatsThisCursor)
             if labelTextLeft:
                 infoButton.setToolTip(
@@ -1531,14 +1564,14 @@ class formWidget(QWidget):
         
         if addBrowseButton:
             self.isFolderBrowse = isFolderBrowse
-            browseButton = acdc_widgets.showInFileManagerButton(self)
+            browseButton = acdc_widgets_push_buttons.showInFileManagerButton(self)
             browseButton.setToolTip('Browse')
             browseButton.clicked.connect(self.browseButtonClicked)
             self.browseButton = browseButton
             self.items.append(browseButton)
         
         if addEditButton:
-            editButton = acdc_widgets.editPushButton(self)
+            editButton = acdc_widgets_push_buttons.editPushButton(self)
             editButton.setToolTip('Edit field')
             editButton.clicked.connect(self.editButtonClicked)
             self.editButton = editButton
@@ -1557,7 +1590,7 @@ class formWidget(QWidget):
             self.computeButtons.append(applyButton)
 
         if addAutoButton:
-            autoButton = acdc_widgets.autoPushButton(self)
+            autoButton = acdc_widgets_push_buttons.autoPushButton(self)
             autoButton.setCheckable(True)
             autoButton.setToolTip('Automatically infer this parameter')
             autoButton.clicked.connect(self.autoButtonClicked)
@@ -1574,7 +1607,7 @@ class formWidget(QWidget):
             self.computeButtons.append(computeButton)
 
         if addWarningButton:
-            warningButton = acdc_widgets.WarningButton(self)
+            warningButton = acdc_widgets_push_buttons.WarningButton(self)
             warningButton.setRetainSizeWhenHidden(True)
             warningButton.setToolTip('WARNING! Click for more details')
             warningButton.clicked.connect(self.warningButtonClicked)
@@ -1658,14 +1691,14 @@ class formWidget(QWidget):
         items[i] = label
         i += 1
         
-        delButton = acdc_widgets.delPushButton()
+        delButton = acdc_widgets_push_buttons.delPushButton()
         items[i] = delButton
         delButton.clicked.connect(self.removeField)
         
         # Replace None items with buttons spacers (hidden with retained size)
         missing_items_idxs = [i for i, item in enumerate(items) if item is None]
         for missing_idx in missing_items_idxs:
-            button = acdc_widgets.infoPushButton(self)
+            button = acdc_widgets_push_buttons.infoPushButton(self)
             button.setRetainSizeWhenHidden(True)
             button.hide()
             items[missing_idx] = button
@@ -1770,7 +1803,7 @@ class formWidget(QWidget):
     def browseButtonClicked(self):
         if self.isFolderBrowse:
             folderpath = QFileDialog.getExistingDirectory(
-                self, 'Select folder', acdc_myutils.getMostRecentPath()
+                self, 'Select folder', acdc_filesystem.getMostRecentPath()
             )
             if not folderpath:
                 return
@@ -1779,7 +1812,7 @@ class formWidget(QWidget):
             fileTypes = self.getQtOpenFileNameExtensions()
             file_path = getOpenImageFileName(
                 parent=self, 
-                mostRecentPath=acdc_myutils.getMostRecentPath(), 
+                mostRecentPath=acdc_filesystem.getMostRecentPath(), 
                 fileTypes=fileTypes
             )
             if not file_path:
@@ -1819,7 +1852,7 @@ class formWidget(QWidget):
             To do so, click on the <code>Open folder</code> button on the left of 
             the top toolbar (Ctrl+O) and choose an experiment folder to load. 
         """)
-        msg = acdc_widgets.myMessageBox()
+        msg = acdc_widgets_message_box.myMessageBox()
         msg.warning(self, 'Data not loaded', txt)
 
     def linkActivatedCallBack(self, link):
@@ -1842,10 +1875,10 @@ class formWidget(QWidget):
             url_key = self.text()
         url = docs.param_name_to_url(url_key)
         
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         txt = f'{html_func.paragraph(self.infoHtmlText)}<br>'
         buttons = (
-            acdc_widgets.OpenUrlButton(url, 'Browse documentation...'), 
+            acdc_widgets_push_buttons.OpenUrlButton(url, 'Browse documentation...'), 
             'Ok'
         )
         msg.information(
@@ -1987,7 +2020,7 @@ class FormLayout(QGridLayout):
         self.addFormWidget(paramWidget, row=row)
         self._paramsWidgets.append(paramWidget)        
 
-class ReadOnlyElidingLineEdit(acdc_widgets.ElidingLineEdit):
+class ReadOnlyElidingLineEdit(acdc_widgets_line_edits.ElidingLineEdit):
     def __init__(self, parent=None, transparent=False):
         super().__init__(parent)
         self.setReadOnly(True)
@@ -2070,12 +2103,12 @@ class ReadOnlyLineEdit(QLineEdit):
     def setValue(self, value):
         super().setText(str(value))
 
-class ReadOnlySpinBox(acdc_widgets.SpinBox):
+class ReadOnlySpinBox(acdc_widgets_numeric_inputs.SpinBox):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.setReadOnly(True)
 
-class ReadOnlyDoubleSpinBox(acdc_widgets.DoubleSpinBox):
+class ReadOnlyDoubleSpinBox(acdc_widgets_numeric_inputs.DoubleSpinBox):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.setReadOnly(True)
@@ -2162,8 +2195,8 @@ class FloatLineEditWithStepButtons(QWidget):
         layout = QHBoxLayout()
         
         self._lineEdit = FloatLineEdit(**kwargs)
-        self._stepUpButton = acdc_widgets.addPushButton()
-        self._stepDownButton = acdc_widgets.subtractPushButton()
+        self._stepUpButton = acdc_widgets_push_buttons.addPushButton()
+        self._stepDownButton = acdc_widgets_push_buttons.subtractPushButton()
         
         layout.addWidget(self._lineEdit)
         layout.addWidget(self._stepDownButton)
@@ -2265,7 +2298,7 @@ class ResolutMultiplierAutoTuneWidget(FloatLineEditWithStepButtons):
             self._stepUpButton.setShortcut('')
             self._stepDownButton.setShortcut('')
 
-class Gaussian3SigmasLineEdit(acdc_widgets.VectorLineEdit):
+class Gaussian3SigmasLineEdit(acdc_widgets_line_edits.VectorLineEdit):
     def __init__(self, parent=None, initial=None):
         super().__init__(parent=parent, initial=initial)
         
@@ -2556,7 +2589,7 @@ class mathTeXLabel(QWidget):
         self._figure.set_size_inches(w/80, h/80)
         self.setFixedSize(w,h)
 
-class SpotsItemToolButton(acdc_widgets.PointsLayerToolButton):
+class SpotsItemToolButton(acdc_widgets_toolbars.PointsLayerToolButton):
     sigToggled = Signal(object, bool)
     sigRemove = Signal(object)
 
@@ -2861,7 +2894,7 @@ class SpotsItems(QObject):
         hoverBrush = self.getBrush(state)
         symbol = state['pg_symbol']
         size = state['size']
-        scatterItem = acdc_widgets.ScatterPlotItem(
+        scatterItem = acdc_widgets_plot_items.ScatterPlotItem(
             [], [], symbol=symbol, pxMode=False, size=size,
             brush=brush, pen=pen, hoverable=True, hoverBrush=hoverBrush, 
             tip=None
@@ -3156,7 +3189,7 @@ class SpotsItems(QObject):
         for toolbutton in self.buttons:
             toolbutton.item.setVisible(toolbutton.isChecked())
 
-class SelectFeatureAutoTuneButton(acdc_widgets.editPushButton):
+class SelectFeatureAutoTuneButton(acdc_widgets_push_buttons.editPushButton):
     sigFeatureSelected = Signal(object, str, str)
 
     def __init__(self, featureGroupbox, *args, **kwargs):
@@ -3282,8 +3315,8 @@ class SelectFeaturesAutoTune(QWidget):
         
         buttonsLayout = QVBoxLayout()
         selectFeatureButton = SelectFeatureAutoTuneButton(featureGroupbox)    
-        addFeatureButton = acdc_widgets.addPushButton()   
-        clearPushButton = acdc_widgets.delPushButton()
+        addFeatureButton = acdc_widgets_push_buttons.addPushButton()   
+        clearPushButton = acdc_widgets_push_buttons.delPushButton()
         buttonsLayout.addSpacing(20)
         buttonsLayout.addWidget(selectFeatureButton)
         buttonsLayout.addWidget(addFeatureButton)
@@ -3319,7 +3352,7 @@ class SelectFeaturesAutoTune(QWidget):
         
         buttonsLayout = QVBoxLayout()
         selectFeatureButton = SelectFeatureAutoTuneButton(featureGroupbox)
-        delButton = acdc_widgets.delPushButton()
+        delButton = acdc_widgets_push_buttons.delPushButton()
         buttonsLayout.addSpacing(20)
         buttonsLayout.addWidget(selectFeatureButton)
         buttonsLayout.addWidget(delButton)
@@ -3353,7 +3386,7 @@ class RefChPredictionMethodWidget(SpotPredictionMethodWidget):
         # reference channel yet
         self.combobox.removeItem(1)
     
-class SpinBox(acdc_widgets.SpinBox):
+class SpinBox(acdc_widgets_numeric_inputs.SpinBox):
     def __init__(self, parent=None, disableKeyPress=False):
         super().__init__(parent=parent, disableKeyPress=disableKeyPress)
         self.installEventFilter(self)
@@ -3431,7 +3464,7 @@ class SetValueFromFeaturesWidget(QWidget):
         
         readOnlyLineEdit = ReadOnlyElidingLineEdit()
         self.readOnlyLineEdit = readOnlyLineEdit
-        editButton = acdc_widgets.editPushButton()
+        editButton = acdc_widgets_push_buttons.editPushButton()
         
         layout.addWidget(readOnlyLineEdit)
         layout.addWidget(editButton)
@@ -3463,7 +3496,7 @@ class SetValueFromFeaturesWidget(QWidget):
                 continue
             group_name_to_col_mapper[group_name][feat_name] = column_name
         
-        self.calculatorWindow = acdc_apps.CombineFeaturesCalculator(
+        self.calculatorWindow = acdc_dialogs_combine_measurements.CombineFeaturesCalculator(
             features_groups, 
             group_name_to_col_mapper=group_name_to_col_mapper,
             parent=self
@@ -3562,7 +3595,7 @@ class NumericWidgetWithLabel(QWidget):
         if is_float:
             widgetFunc = FloatLineEdit
         else:
-            widgetFunc = acdc_widgets.SpinBox
+            widgetFunc = acdc_widgets_numeric_inputs.SpinBox
         
         self.widget = widgetFunc()
         self.label = QLabel(text, self.widget)
@@ -3909,7 +3942,7 @@ class EditableLabel(QWidget):
         
         self._nameLabel = QLabel(name)
         
-        self._lineEdit = acdc_widgets.alphaNumericLineEdit()
+        self._lineEdit = acdc_widgets_line_edits.alphaNumericLineEdit()
         self._lineEdit.setAlignment(Qt.AlignCenter)
         
         _layout.addWidget(self._nameLabel)
@@ -3969,7 +4002,7 @@ class TuneSpotPredictionMethodWidget(QWidget):
             pass
         
 
-class CenteredAlphaNumericLineEdit(acdc_widgets.alphaNumericLineEdit):
+class CenteredAlphaNumericLineEdit(acdc_widgets_line_edits.alphaNumericLineEdit):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.setAlignment(Qt.AlignCenter)
@@ -3983,7 +4016,7 @@ class RefChannelFeaturesThresholdsButton(_GopFeaturesAndThresholdsButton):
     def __init__(self, parent=None):
         super().__init__(parent, category='ref. channel objects')
 
-class TuneScatterPlotItem(acdc_widgets.ScatterPlotItem):
+class TuneScatterPlotItem(acdc_widgets_plot_items.ScatterPlotItem):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
     
@@ -4152,7 +4185,7 @@ class VoxelSizeWidget(QWidget):
         
         layout = QGridLayout()
         
-        controlWidget = acdc_widgets.VectorLineEdit()
+        controlWidget = acdc_widgets_line_edits.VectorLineEdit()
         self.controlWidget = controlWidget
         
         displayLabel = QLabel('0.0')
@@ -4281,7 +4314,7 @@ class EndnameLineEdit(LineEdit):
         self.setText(text)
         self.sigValueChanged.emit(text)     
 
-class SelectPosFoldernamesButton(acdc_widgets.editPushButton):
+class SelectPosFoldernamesButton(acdc_widgets_push_buttons.editPushButton):
     def __init__(self, *args, exp_path='', **kwargs):
         if not args:
             args = ['Select/view Positions']
@@ -4298,8 +4331,8 @@ class SelectPosFoldernamesButton(acdc_widgets.editPushButton):
         super().setToolTip(str({'exp_path': self._exp_path}))
     
     def selectPositions(self):
-        pos_foldernames = acdc_myutils.get_pos_foldernames(self._exp_path)
-        win = acdc_widgets.QDialogListbox(
+        pos_foldernames = acdc_filesystem.get_pos_foldernames(self._exp_path)
+        win = acdc_widgets_item_views.QDialogListbox(
             'Select Positions', 
             'Select Positions', 
             pos_foldernames,
@@ -4339,7 +4372,7 @@ class ArrowButtons(QWidget):
         
         for d, direction in enumerate(order):
             buttonName = f'arrow{direction.title()}PushButton'
-            button = getattr(acdc_widgets, buttonName)()
+            button = getattr(acdc_widgets_push_buttons, buttonName)()
             layout.addWidget(button)
             button.clicked.connect(self.buttonClicked)
             button.direction = direction
@@ -4367,7 +4400,7 @@ class SelectSizeFeaturesButton(FeatureSelectorButton):
             'Delete selected features': self.deleteSelectedFeatures,
             'Add feature': self.addFeature
         }
-        self.featuresListWidget = acdc_widgets.QDialogListbox(
+        self.featuresListWidget = acdc_widgets_item_views.QDialogListbox(
             'Spot masks size feature(s)',
             'Selected size feature(s):', [],
             additionalButtons=buttons_slot_mapper.keys(),
@@ -4534,7 +4567,7 @@ class SpotSizeFeatureSelectDialog(FeatureSelectorDialog):
         super().__init__(*args, **kwargs)
         self.setWindowTitle('Select spot size feature')
         
-        customSizeButton = acdc_widgets.editPushButton(
+        customSizeButton = acdc_widgets_push_buttons.editPushButton(
             'Define custom size feature...'
         )
         self.buttonsLayout.insertSpacing(3, 20)
@@ -4559,7 +4592,7 @@ class SpotSizeFeatureSelectDialog(FeatureSelectorDialog):
         self.cancel = False
         self.close()
 
-class TreeWidget(acdc_widgets.TreeWidget):
+class TreeWidget(acdc_widgets_item_views.TreeWidget):
     def __init__(self, *args, singleTopLevelItemSelection=False, **kwargs):
         super().__init__(*args, **kwargs)
         

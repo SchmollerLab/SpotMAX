@@ -11,7 +11,12 @@ import numpy as np
 import qtpy.compat
 
 from cellacdc.plot import imshow
-import cellacdc.myutils as acdc_myutils
+from spotmax import ACDC_PACKAGE_LAYOUT
+if ACDC_PACKAGE_LAYOUT:
+    from cellacdc.myutils import filesystem as acdc_filesystem
+else:
+    # Cell-ACDC <= 1.9.0
+    from cellacdc import myutils as acdc_filesystem
 from cellacdc._run import _setup_app
 
 from spotmax import dialogs, io
@@ -23,7 +28,7 @@ def main():
     splashScreen.close()
     
     image_filepath, _ = qtpy.compat.getopenfilename(
-        basedir=acdc_myutils.getMostRecentPath(),
+        basedir=acdc_filesystem.getMostRecentPath(),
         filters=('Images (*.tif *.npz *.npy);;All Files (*.)')
     )
     image = io.load_image_data(image_filepath, to_float=True)

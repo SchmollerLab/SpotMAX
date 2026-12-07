@@ -14,7 +14,12 @@ import skimage.io
 
 from qtpy.QtCore import Signal, QObject, QRunnable, QMutex, QWaitCondition
 
-from cellacdc.workers import worker_exception_handler, workerLogger
+from . import ACDC_PACKAGE_LAYOUT
+if ACDC_PACKAGE_LAYOUT:
+    from cellacdc.shared.workers.base import worker_exception_handler, workerLogger
+else:
+    # Cell-ACDC <= 1.9.0
+    from cellacdc.workers import worker_exception_handler, workerLogger
 from cellacdc import load as acdc_load
 
 from . import io, utils
@@ -25,7 +30,7 @@ from . import printl
 QRunnables or QObjects that run in QThreadPool or QThread in a PyQT app
 example of usage:
 
-    self.progressWin = acdc_apps.QDialogWorkerProgress(
+    self.progressWin = acdc_dialogs_generic.QDialogWorkerProgress(
         title='Loading data...', parent=self,
         pbarDesc=f'Loading "{channelDataPath}"...'
     )

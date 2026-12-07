@@ -40,9 +40,44 @@ from qtpy.compat import getexistingdirectory
 import matplotlib
 import pyqtgraph as pg
 
-from cellacdc import apps as acdc_apps
-from cellacdc import widgets as acdc_widgets
-from cellacdc import myutils as acdc_myutils
+from . import ACDC_PACKAGE_LAYOUT
+if ACDC_PACKAGE_LAYOUT:
+    from cellacdc.shared.dialogs import (
+        base as acdc_dialogs_base,
+        file_selection as acdc_dialogs_file_selection,
+        generic as acdc_dialogs_generic,
+        model_params as acdc_dialogs_model_params,
+        set_measurements as acdc_dialogs_set_measurements,
+    )
+    from cellacdc.shared.dialogs.generic import SearchLineEdit
+    from cellacdc.shared.widgets import (
+        basic_widgets as acdc_widgets_basic_widgets,
+        combo_boxes as acdc_widgets_combo_boxes,
+        item_views as acdc_widgets_item_views,
+        line_edits as acdc_widgets_line_edits,
+        message_box as acdc_widgets_message_box,
+        numeric_inputs as acdc_widgets_numeric_inputs,
+        push_buttons as acdc_widgets_push_buttons,
+    )
+    from cellacdc.myutils import filesystem as acdc_filesystem
+    from cellacdc.myutils import segm_models as acdc_segm_models
+else:
+    # Cell-ACDC <= 1.9.0
+    from cellacdc import apps as acdc_dialogs_base
+    from cellacdc import apps as acdc_dialogs_file_selection
+    from cellacdc import apps as acdc_dialogs_generic
+    from cellacdc import apps as acdc_dialogs_model_params
+    from cellacdc import widgets as acdc_dialogs_set_measurements
+    from cellacdc.widgets import SearchLineEdit
+    from cellacdc import widgets as acdc_widgets_basic_widgets
+    from cellacdc import widgets as acdc_widgets_combo_boxes
+    from cellacdc import widgets as acdc_widgets_item_views
+    from cellacdc import widgets as acdc_widgets_line_edits
+    from cellacdc import widgets as acdc_widgets_message_box
+    from cellacdc import widgets as acdc_widgets_numeric_inputs
+    from cellacdc import widgets as acdc_widgets_push_buttons
+    from cellacdc import myutils as acdc_filesystem
+    from cellacdc import myutils as acdc_segm_models
 from cellacdc import html_utils as acdc_html
 from cellacdc import load as acdc_load
 from cellacdc import _palettes as acdc_palettes
@@ -74,7 +109,7 @@ SIX_RGBs_RAINBOW = (
     [round(c*255) for c in GIST_RAINBOW_CMAP(1.0)][:3],     
 )
 
-class QBaseDialog(acdc_apps.QBaseDialog):
+class QBaseDialog(acdc_dialogs_base.QBaseDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
 
@@ -117,7 +152,7 @@ class GopFeaturesAndThresholdsDialog(QBaseDialog):
         
         mainLayout.addWidget(scrollArea)
         
-        clearAllButton = acdc_widgets.eraserPushButton(' Clear all')
+        clearAllButton = acdc_widgets_push_buttons.eraserPushButton(' Clear all')
         clearAllLayout = QHBoxLayout()
         clearAllLayout.addStretch(1)
         clearAllLayout.addWidget(clearAllButton)
@@ -130,7 +165,7 @@ class GopFeaturesAndThresholdsDialog(QBaseDialog):
         
         mainLayout.addSpacing(20)
 
-        buttonsLayout = acdc_widgets.CancelOkButtonsLayout()
+        buttonsLayout = acdc_widgets_push_buttons.CancelOkButtonsLayout()
         buttonsLayout.cancelButton.clicked.connect(self.close)
         buttonsLayout.okButton.clicked.connect(self.ok_cb)
 
@@ -203,7 +238,7 @@ class GopFeaturesAndThresholdsDialog(QBaseDialog):
         return tooltip
     
     def warnRangeNotSelected(self, buttonText):
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         txt = html_func.paragraph(
             'The following feature<br><br>'
             f'<code>{buttonText}</code><br><br>'
@@ -241,7 +276,7 @@ class measurementsQGroupBox(QGroupBox):
         self.selectAllButton = QPushButton('Deselect all', self)
         self.selectAllButton.setCheckable(True)
         self.selectAllButton.setChecked(True)
-        helpButton = widgets.acdc_widgets.helpPushButton('Help', self)
+        helpButton = acdc_widgets_push_buttons.helpPushButton('Help', self)
         buttonsLayout.addStretch(1)
         buttonsLayout.addWidget(self.selectAllButton)
         buttonsLayout.addWidget(helpButton)
@@ -281,7 +316,7 @@ class guiQuickSettingsGroupbox(QGroupBox):
         formLayout.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.FieldsStayAtSizeHint)
         formLayout.setFormAlignment(Qt.AlignRight | Qt.AlignVCenter)
 
-        self.autoSaveToggle = acdc_widgets.Toggle()
+        self.autoSaveToggle = acdc_widgets_push_buttons.Toggle()
         autoSaveTooltip = (
             'Automatically store a copy of the segmentation data and of '
             'the annotations in the `.recovery` folder after every edit.'
@@ -292,7 +327,7 @@ class guiQuickSettingsGroupbox(QGroupBox):
         autoSaveLabel.setToolTip(autoSaveTooltip)
         formLayout.addRow(autoSaveLabel, self.autoSaveToggle)
 
-        self.highLowResToggle = acdc_widgets.Toggle()
+        self.highLowResToggle = acdc_widgets_push_buttons.Toggle()
         self.highLowResToggle.setShortcut('w')
         highLowResTooltip = (
             'Resolution of the text annotations. High resolution results '
@@ -305,7 +340,7 @@ class guiQuickSettingsGroupbox(QGroupBox):
         self.highLowResToggle.setToolTip(highLowResTooltip)
         formLayout.addRow(highResLabel, self.highLowResToggle)
 
-        self.realTimeTrackingToggle = acdc_widgets.Toggle()
+        self.realTimeTrackingToggle = acdc_widgets_push_buttons.Toggle()
         self.realTimeTrackingToggle.setChecked(True)
         self.realTimeTrackingToggle.setDisabled(True)
         label = QLabel('Real-time tracking')
@@ -313,7 +348,7 @@ class guiQuickSettingsGroupbox(QGroupBox):
         self.realTimeTrackingToggle.label = label
         formLayout.addRow(label, self.realTimeTrackingToggle)
 
-        self.pxModeToggle = acdc_widgets.Toggle()
+        self.pxModeToggle = acdc_widgets_push_buttons.Toggle()
         self.pxModeToggle.setChecked(True)
         pxModeTooltip = (
             'With "Pixel mode" active, the text annotations scales relative '
@@ -333,7 +368,7 @@ class guiQuickSettingsGroupbox(QGroupBox):
         formLayout.addRow(pxModeLabel, self.pxModeToggle)
 
         # Font size
-        self.fontSizeSpinBox = acdc_widgets.SpinBox()
+        self.fontSizeSpinBox = acdc_widgets_numeric_inputs.SpinBox()
         self.fontSizeSpinBox.setMinimum(1)
         self.fontSizeSpinBox.setMaximum(99)
         formLayout.addRow('Font size', self.fontSizeSpinBox) 
@@ -410,16 +445,16 @@ class guiTabControl(QTabWidget):
         analysisModeLayout.addWidget(self.analysisModeCombobox)
         analysisModeLayout.addStretch(1)
 
-        self.saveParamsButton = acdc_widgets.savePushButton(
+        self.saveParamsButton = acdc_widgets_push_buttons.savePushButton(
             'Save parameters to file...'
         )
-        self.loadPreviousParamsButton = acdc_widgets.browseFileButton(
+        self.loadPreviousParamsButton = acdc_widgets_push_buttons.browseFileButton(
             'Load parameters from previous analysis...', 
             ext={'Configuration files': ['.ini', '.csv']},
-            start_dir=acdc_myutils.getMostRecentPath(), 
+            start_dir=acdc_filesystem.getMostRecentPath(), 
             title='Select analysis parameters file'
         )
-        self.showInFileMangerButton = acdc_widgets.showInFileManagerButton(
+        self.showInFileMangerButton = acdc_widgets_push_buttons.showInFileManagerButton(
             'Browse loaded/saved file'
         )
         self.showInFileMangerButton.setDisabled(True)
@@ -440,7 +475,7 @@ class guiTabControl(QTabWidget):
         
         buttonsBottomLayout = QHBoxLayout()
         
-        self.setMeasurementsButton = acdc_widgets.setPushButton(
+        self.setMeasurementsButton = acdc_widgets_push_buttons.setPushButton(
             'Set measurements to save...'
         )
         buttonsBottomLayout.addWidget(self.setMeasurementsButton)
@@ -495,7 +530,7 @@ class guiTabControl(QTabWidget):
             A configuration file can be used to run the analysis again with 
             same parameters.
         """)
-        msg = acdc_widgets.myMessageBox()
+        msg = acdc_widgets_message_box.myMessageBox()
         _, yesButton, noButton = msg.question(
             self, 'Save parameters?', txt, 
             buttonsTexts=('Cancel', 'Yes', 'No')
@@ -556,7 +591,7 @@ class guiTabControl(QTabWidget):
             To do so, click on the <code>Open folder</code> button on the left of 
             the top toolbar (Ctrl+O) and choose an experiment folder to load. 
         """)
-        msg = acdc_widgets.myMessageBox()
+        msg = acdc_widgets_message_box.myMessageBox()
         msg.warning(self, 'Data not loaded', txt)
         self.sender().setChecked(False)
     
@@ -603,7 +638,7 @@ class guiTabControl(QTabWidget):
             valueSetter = params[section][anchor].get('valueSetter')
             formWidget.setValue(acdc_value, valueSetter=valueSetter)
         
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         txt = html_func.paragraph("""
             Metadata loaded!<br>
         """)
@@ -635,13 +670,13 @@ class guiTabControl(QTabWidget):
     How do you want to <b>proceed?</b><br><br>
     Loaded parameters file path:
 """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         
-        browseIniFile = acdc_widgets.showInFileManagerButton(
+        browseIniFile = acdc_widgets_push_buttons.showInFileManagerButton(
             'Show loaded parameters file in File manager...'
         )
         
-        browseAcdcFile = acdc_widgets.showInFileManagerButton(
+        browseAcdcFile = acdc_widgets_push_buttons.showInFileManagerButton(
             'Show Cell-ACDC metadata file in File manager...'
         )
         
@@ -724,7 +759,7 @@ class guiTabControl(QTabWidget):
             file with value <code>{acdc_value}</code><br><br>
             Do you want to use the Cell-ACDC value?
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         noButton, yesButton = msg.warning(
             self, 'Loaded metadata different from Cell-ACDC values!', txt,
             buttonsTexts=(
@@ -817,7 +852,7 @@ class guiTabControl(QTabWidget):
         if isAnySectionPresent:
             return True
         
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         txt = html_func.paragraph(""" 
             The loaded INI file does <b>not contain any valid section</b>.<br><br>
             Please double-check that you are loading the correct file.<br><br>
@@ -853,7 +888,7 @@ class guiTabControl(QTabWidget):
         infoTxt = (
             'Select <b>parameters to load:</b><br>'
         )
-        win = acdc_apps.TreeSelectorDialog(
+        win = acdc_dialogs_generic.TreeSelectorDialog(
             title='Select parameters to load',
             infoTxt=infoTxt,
             allowNoSelection=False,
@@ -894,7 +929,7 @@ class guiTabControl(QTabWidget):
     
     def loadPreviousParams(self, filePath):
         self.logging_func(f'Loading analysis parameters from "{filePath}"...')
-        acdc_myutils.addToRecentPaths(os.path.dirname(filePath))
+        acdc_filesystem.addToRecentPaths(os.path.dirname(filePath))
         self.loadedFilename, ext = os.path.splitext(os.path.basename(filePath))
         proceed = self.validateIniFile(filePath)
         if not proceed:
@@ -919,10 +954,10 @@ class guiTabControl(QTabWidget):
         QTimer.singleShot(100, self.loadPreviousParamsButton.confirmAction)
     
     def browseLoadedParamsFile(self):
-        acdc_myutils.showInExplorer(self._lastLoadedParamsFilepath)
+        acdc_filesystem.showInExplorer(self._lastLoadedParamsFilepath)
     
     def showParamsLoadedMessageBox(self):
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         txt = html_func.paragraph("""
             Parameters loaded!<br>
         """)
@@ -945,7 +980,7 @@ class guiTabControl(QTabWidget):
             )
             noText = 'No, save all the measurements'
 
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         _, noButton, yesButton = getattr(msg, msg_type)(
             self, 'Set measurements?', txt, 
             buttonsTexts=('Cancel', noText, 'Yes, view set measurments.')
@@ -1012,7 +1047,7 @@ class guiTabControl(QTabWidget):
             'where to save the file.'
         )
         while True:
-            filenameWindow = acdc_apps.filenameDialog(
+            filenameWindow = acdc_dialogs_file_selection.filenameDialog(
                 parent=self, title='Insert file name for the parameters file', 
                 allowEmpty=False, defaultEntry=entry, ext='.ini', hintText=txt
             )
@@ -1024,7 +1059,7 @@ class guiTabControl(QTabWidget):
             
             folder_path = QFileDialog.getExistingDirectory(
                 self, 'Select folder where to save the parameters file', 
-                acdc_myutils.getMostRecentPath()
+                acdc_filesystem.getMostRecentPath()
             )
             if not folder_path:
                 return ''
@@ -1033,7 +1068,7 @@ class guiTabControl(QTabWidget):
             if not os.path.exists(filePath):
                 break
             else:
-                msg = acdc_widgets.myMessageBox(wrapText=False)
+                msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
                 txt = (
                     'The following file already exists:<br><br>'
                     f'<code>{filePath}</code><br><br>'
@@ -1064,7 +1099,7 @@ class guiTabControl(QTabWidget):
         txt = html_func.paragraph(
             'Parameters file successfully <b>saved</b> at the following path:'
         )
-        msg = acdc_widgets.myMessageBox()
+        msg = acdc_widgets_message_box.myMessageBox()
         msg.addShowInFileManagerButton(os.path.dirname(filePath))
         msg.information(self, 'Saving done!', txt, commands=(filePath,))
         
@@ -1093,18 +1128,18 @@ class InspectEditResultsTabWidget(QWidget):
         buttonsScrollArea.setWidgetResizable(True)
         buttonsLayout = QHBoxLayout()
         
-        self.loadAnalysisButton = acdc_widgets.OpenFilePushButton(
+        self.loadAnalysisButton = acdc_widgets_push_buttons.OpenFilePushButton(
             'Load results from previous analysis...'
         )
         buttonsLayout.addWidget(self.loadAnalysisButton)
         
-        self.loadRefChDfButton = acdc_widgets.OpenFilePushButton(
+        self.loadRefChDfButton = acdc_widgets_push_buttons.OpenFilePushButton(
             'Load ref. channel features table...'
         )
         buttonsLayout.addWidget(self.loadRefChDfButton)
         buttonsLayout.addStretch(1)
         
-        helpButton = acdc_widgets.helpPushButton('Help...')
+        helpButton = acdc_widgets_push_buttons.helpPushButton('Help...')
         buttonsLayout.addWidget(helpButton)
         
         buttonsLayout.setContentsMargins(0, 0, 0, 0)
@@ -1168,7 +1203,7 @@ class InspectEditResultsTabWidget(QWidget):
         )
     
     def helpClicked(self):
-        acdc_myutils.browse_url(docs.readthedocs_url)
+        acdc_filesystem.browse_url(docs.readthedocs_url)
     
     def setLoadedData(self, *args):
         self.editResultsGroupbox.setLoadedData(*args)
@@ -1397,7 +1432,7 @@ class AutoTuneSpotProperties(QGroupBox):
         trueFalseToggleLayout.addWidget(
             QLabel('True spots color'), alignment=Qt.AlignRight
         )
-        self.trueColorButton = acdc_widgets.myColorButton(
+        self.trueColorButton = acdc_widgets_push_buttons.myColorButton(
             color=(255, 0, 0)
         )
         trueFalseToggleLayout.addWidget(
@@ -1408,7 +1443,7 @@ class AutoTuneSpotProperties(QGroupBox):
         trueFalseToggleLayout.addWidget(
             QLabel('False spots color'), alignment=Qt.AlignRight
         )
-        self.falseColorButton = acdc_widgets.myColorButton(
+        self.falseColorButton = acdc_widgets_push_buttons.myColorButton(
             color=(0, 255, 255)
         )
         trueFalseToggleLayout.addWidget(
@@ -1427,9 +1462,9 @@ class AutoTuneSpotProperties(QGroupBox):
         
         clearPointsButtonsLayout = QHBoxLayout()
         
-        clearFalsePointsButton = acdc_widgets.eraserPushButton('Clear false points')
-        clearTruePointsButton = acdc_widgets.eraserPushButton('Clear true points')
-        clearAllPointsButton = acdc_widgets.eraserPushButton('Clear all points')
+        clearFalsePointsButton = acdc_widgets_push_buttons.eraserPushButton('Clear false points')
+        clearTruePointsButton = acdc_widgets_push_buttons.eraserPushButton('Clear true points')
+        clearAllPointsButton = acdc_widgets_push_buttons.eraserPushButton('Clear all points')
         clearPointsButtonsLayout.addWidget(clearFalsePointsButton)
         clearPointsButtonsLayout.addWidget(clearTruePointsButton)
         clearPointsButtonsLayout.addWidget(clearAllPointsButton)
@@ -1518,7 +1553,7 @@ class ViewRefChannelFeaturesGroupbox(QGroupBox):
         )
         self.selectButton.clicked.connect(self.selectFeature)
         self.selectButton.entry = widgets.ReadOnlyLineEdit()
-        self.addFeatureButton = acdc_widgets.addPushButton()
+        self.addFeatureButton = acdc_widgets_push_buttons.addPushButton()
         layout.addWidget(self.selectButton, row, col)
         layout.addWidget(self.selectButton.entry, row, col+1)
         layout.addWidget(
@@ -1547,7 +1582,7 @@ class ViewRefChannelFeaturesGroupbox(QGroupBox):
         )
         selectButton.clicked.connect(self.selectFeature)
         selectButton.entry = widgets.ReadOnlyLineEdit()
-        delButton = acdc_widgets.delPushButton()
+        delButton = acdc_widgets_push_buttons.delPushButton()
         delButton.widgets = [selectButton, selectButton.entry]
         delButton.selector = selectButton
         delButton.clicked.connect(self.removeFeatureField)
@@ -1708,8 +1743,8 @@ class AutoTuneViewSpotFeatures(QGroupBox):
         )
         self.selectButton.clicked.connect(self.selectFeature)
         self.selectButton.entry = widgets.ReadOnlyLineEdit()
-        self.addFeatureButton = acdc_widgets.addPushButton()
-        self.warningButton = acdc_widgets.WarningButton()
+        self.addFeatureButton = acdc_widgets_push_buttons.addPushButton()
+        self.warningButton = acdc_widgets_push_buttons.WarningButton()
         self.warningButton.setCheckable(True)
         self.warningButton.setRetainSizeWhenHidden(True)
         self.warningButton.setVisible(False)
@@ -1792,7 +1827,7 @@ class AutoTuneViewSpotFeatures(QGroupBox):
         )
         selectButton.clicked.connect(self.selectFeature)
         selectButton.entry = widgets.ReadOnlyLineEdit()
-        delButton = acdc_widgets.delPushButton()
+        delButton = acdc_widgets_push_buttons.delPushButton()
         delButton.widgets = [selectButton, selectButton.entry]
         delButton.selector = selectButton
         delButton.clicked.connect(self.removeFeatureField)
@@ -1883,7 +1918,7 @@ class AutoTuneTabWidget(QWidget):
         buttonsLayout.addWidget(self.addAutoTunePointsButton)
         
         autoTuningButton = widgets.AutoTuningButton()
-        self.loadingCircle = acdc_widgets.LoadingCircleAnimation(size=16)
+        self.loadingCircle = acdc_widgets_basic_widgets.LoadingCircleAnimation(size=16)
         self.loadingCircle.setVisible(False)
         buttonsLayout.addWidget(autoTuningButton)
         buttonsLayout.addWidget(self.loadingCircle)
@@ -1894,7 +1929,7 @@ class AutoTuneTabWidget(QWidget):
         trainButton = widgets.TrainSpotmaxAIButton('Train spotMAX AI...')
         buttonsLayout.addWidget(trainButton)
         
-        helpButton = acdc_widgets.helpPushButton('Help...')
+        helpButton = acdc_widgets_push_buttons.helpPushButton('Help...')
         buttonsLayout.addWidget(helpButton)
         
         autoTuneScrollArea = QScrollArea(self)
@@ -2174,7 +2209,7 @@ class AutoTuneTabWidget(QWidget):
         self.z_radius = int(z_diameter/2)
     
     def showHelp(self):
-        msg = acdc_widgets.myMessageBox()
+        msg = acdc_widgets_message_box.myMessageBox()
         steps = [
     'Load images (<code>Open folder</code> button on the top toolbar).',
     'Select the features used to filter true spots.',
@@ -2280,7 +2315,7 @@ class ParamsGroupBox(QGroupBox):
                     signal.connect(getattr(self, action[1]))
 
             if section == 'METADATA':
-                loadMetadataFromAcdcButton = acdc_widgets.LoadPushButton(
+                loadMetadataFromAcdcButton = acdc_widgets_push_buttons.LoadPushButton(
                     'Load metadata from Cell-ACDC metadata.csv file'
                 )
                 loadMetadataFromAcdcButton.clicked.connect(
@@ -2395,7 +2430,7 @@ class ParamsGroupBox(QGroupBox):
         detailsText = (f"""
             Not existing paths:\n\n{notExistingPathsStr}
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         msg.warning(
             self, 'Experiment path(s) not existing', txt,
             detailsText=detailsText
@@ -2545,7 +2580,7 @@ class ParamsGroupBox(QGroupBox):
             We recommend <b>increasing the radii to at least 3 pixels</b>.<br><br>
             Current <code>{formWidget.text()} = {spotMinSizeLabels}</code>
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         
         if askConfirm:
             buttonsTexts = ('Stop process', 'Continue')
@@ -2628,7 +2663,7 @@ class ParamsGroupBox(QGroupBox):
         if compute_spots_size:
             return ini_params
         
-        msg = acdc_widgets.myMessageBox(wrapText=False, showCentered=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False, showCentered=False)
         text = acdc_html.paragraph("""
             You selected <b>size features for saving spot masks</b>, however,<br> 
             the parameter <code>Compute spots size (fit gaussian peak(s))</code> is <code>False</code>.<br><br>
@@ -2636,8 +2671,8 @@ class ParamsGroupBox(QGroupBox):
             they will not be available to generate the masks.<br><br>
             How do you want to proceed?       
         """)
-        doNotSaveButton = acdc_widgets.noPushButton('Do not save any mask')
-        saveOnlyButton = acdc_widgets.savePushButton('Save only default masks')
+        doNotSaveButton = acdc_widgets_push_buttons.noPushButton('Do not save any mask')
+        saveOnlyButton = acdc_widgets_push_buttons.savePushButton('Save only default masks')
         computeButton = widgets.computePushButton(
             'Compute spots size and save masks'
         )
@@ -2677,15 +2712,15 @@ class ParamsGroupBox(QGroupBox):
         if save_spot_masks:
             return ini_params
         
-        msg = acdc_widgets.myMessageBox(wrapText=False, showCentered=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False, showCentered=False)
         text = acdc_html.paragraph("""
             You selected <b>size features for saving spot masks</b>, however,<br> 
             the parameter <code>Save spots segmentation masks</code> is <code>False</code>.<br><br>
             How do you want to proceed?       
         """)
-        doNotSaveButton = acdc_widgets.noPushButton('Do not save any mask')
-        saveOnlyButton = acdc_widgets.savePushButton('Save only default masks')
-        saveAllButton = acdc_widgets.savePushButton('Save all masks')
+        doNotSaveButton = acdc_widgets_push_buttons.noPushButton('Do not save any mask')
+        saveOnlyButton = acdc_widgets_push_buttons.savePushButton('Save only default masks')
+        saveAllButton = acdc_widgets_push_buttons.savePushButton('Save all masks')
         msg.warning(
             self, 'Save spots masks?', text,
             buttonsTexts=(
@@ -2844,10 +2879,10 @@ class spotStyleDock(QDockWidget):
         self.sizeSlider.setMinimum(1)
         slidersLayout.addWidget(self.sizeSlider, row, 0)
 
-        okButton = acdc_widgets.okPushButton('Ok')
+        okButton = acdc_widgets_push_buttons.okPushButton('Ok')
         okButton.setShortcut(Qt.Key_Enter)
 
-        cancelButton = acdc_widgets.cancelPushButton('Cancel')
+        cancelButton = acdc_widgets_push_buttons.cancelPushButton('Cancel')
 
         buttonsLayout.addStretch(1)
         buttonsLayout.addWidget(cancelButton)
@@ -3067,7 +3102,7 @@ class QDialogMetadata(QBaseDialog):
             okTxt = 'Apply only to this Position'
         else:
             okTxt = 'Ok for loaded Positions'
-        okButton = acdc_widgets.okPushButton(okTxt)
+        okButton = acdc_widgets_push_buttons.okPushButton(okTxt)
         okButton.setToolTip(
             'Save metadata only for current positionh'
         )
@@ -3095,7 +3130,7 @@ class QDialogMetadata(QBaseDialog):
             self.selectButton = None
             okButton.setText('Ok')
 
-        cancelButton = acdc_widgets.cancelPushButton('Cancel')
+        cancelButton = acdc_widgets_push_buttons.cancelPushButton('Cancel')
 
         buttonsLayout.addWidget(okButton, 0, 0)
         if ask_TimeIncrement or ask_PhysicalSizes:
@@ -3211,7 +3246,7 @@ class QDialogMetadata(QBaseDialog):
             )
 
         if not valid:
-            msg = acdc_widgets.myMessageBox(self)
+            msg = acdc_widgets_message_box.myMessageBox(self)
             continueButton, cancelButton = msg.warning(
                 self, 'Invalid entries', txt,
                 buttonsTexts=('Continue', 'Let me correct')
@@ -3274,7 +3309,7 @@ class QDialogMetadata(QBaseDialog):
                             f'{acdc_df_path}\n\n'
                             'Close file and then press "Ok".'
                         )
-                        msg = acdc_widgets.myMessageBox()
+                        msg = acdc_widgets_message_box.myMessageBox()
                         msg.critical(self, 'Permission denied', err_msg)
                         acdc_df.to_csv(acdc_df_path, index=False)
 
@@ -3327,11 +3362,11 @@ class QDialogCombobox(QBaseDialog):
         topLayout.addWidget(combobox)
         topLayout.setContentsMargins(0, 10, 0, 0)
 
-        okButton = acdc_widgets.okPushButton('Ok')
+        okButton = acdc_widgets_push_buttons.okPushButton('Ok')
         okButton.setShortcut(Qt.Key_Enter)
         bottomLayout.addWidget(okButton, alignment=Qt.AlignRight)
 
-        cancelButton = acdc_widgets.cancelPushButton('Cancel')
+        cancelButton = acdc_widgets_push_buttons.cancelPushButton('Cancel')
         bottomLayout.addWidget(cancelButton, alignment=Qt.AlignLeft)
         bottomLayout.setContentsMargins(0, 10, 0, 0)
 
@@ -3380,7 +3415,7 @@ class QDialogListbox(QBaseDialog):
                         filteredItems.append(item)
             items = filteredItems
 
-        listBox = acdc_widgets.listWidget()
+        listBox = acdc_widgets_item_views.listWidget()
         listBox.setFont(font)
         listBox.addItems(items)
         if multiSelection:
@@ -3395,7 +3430,7 @@ class QDialogListbox(QBaseDialog):
         listBox.itemDoubleClicked.connect(self.ok_cb)
         topLayout.addWidget(listBox)
 
-        okButton = acdc_widgets.okPushButton('Ok')
+        okButton = acdc_widgets_push_buttons.okPushButton('Ok')
         okButton.setShortcut(Qt.Key_Enter)
         bottomLayout.addWidget(okButton, alignment=Qt.AlignRight)
 
@@ -3453,7 +3488,7 @@ class QDialogListbox(QBaseDialog):
         self.selectedItemsText = None
         self.close()
 
-class selectedPathsSummaryDialog(acdc_apps.TreeSelectorDialog):
+class selectedPathsSummaryDialog(acdc_dialogs_generic.TreeSelectorDialog):
     def __init__(self) -> None:
         super().__init__()
 
@@ -3544,18 +3579,18 @@ class selectPathsSpotmax(QBaseDialog):
         self.populatePathSelector()
 
         buttonsLayout = QHBoxLayout()
-        cancelButton = acdc_widgets.cancelPushButton('Cancel')
+        cancelButton = acdc_widgets_push_buttons.cancelPushButton('Cancel')
         buttonsLayout.addStretch(1)
         buttonsLayout.addWidget(cancelButton)
         buttonsLayout.addSpacing(20)
 
-        showInFileManagerButton = acdc_widgets.showInFileManagerButton(
+        showInFileManagerButton = acdc_widgets_push_buttons.showInFileManagerButton(
             setDefaultText=True
         )
         showInFileManagerButton.clicked.connect(self.showInFileManager)
         buttonsLayout.addWidget(showInFileManagerButton)
 
-        okButton = acdc_widgets.okPushButton('Ok')
+        okButton = acdc_widgets_push_buttons.okPushButton('Ok')
         # okButton.setShortcut(Qt.Key_Enter)
         buttonsLayout.addWidget(okButton)
 
@@ -3605,7 +3640,7 @@ class selectPathsSpotmax(QBaseDialog):
         relPath = pathlib.Path(relPath)
         relPath = pathlib.Path(*relPath.parts[2:])
         absPath = self.homePath / relPath / posFoldername
-        acdc_myutils.showInExplorer(str(absPath))
+        acdc_filesystem.showInExplorer(str(absPath))
 
     def showAnalysisInputsTable(self):
         idx = self.runNumberCombobox.currentIndex()
@@ -3726,7 +3761,7 @@ class selectPathsSpotmax(QBaseDialog):
             relPathText = f'{relPath} ({nPSCtext}, {nPSStext})'
             relPathItem.setText(0, relPathText)
             
-            # relPathLabel = acdc_widgets.QClickableLabel()
+            # relPathLabel = acdc_widgets_basic_widgets.QClickableLabel()
             # relPathLabel.item = relPathItem
             # relPathLabel.clicked.connect(self.selectAllChildren)
 
@@ -3747,7 +3782,7 @@ class selectPathsSpotmax(QBaseDialog):
                     posText = f'{posText} (NOT spotCOUNTED, NOT spotSIZED)'
                 posItem = QTreeWidgetItem()
                 posItem.setText(0, posText)
-                # posLabel = acdc_widgets.QClickableLabel()
+                # posLabel = acdc_widgets_basic_widgets.QClickableLabel()
                 # posLabel.item = posItem
                 # posLabel.clicked.connect(self.selectAllChildren)
                 # posLabel.setText(posText)
@@ -3766,7 +3801,7 @@ class selectPathsSpotmax(QBaseDialog):
             f'the <b>"{run}_analysis_parameters.ini"</b> file.<br><br>'
             'Sorry about that.'
         )
-        msg = acdc_widgets.myMessageBox()
+        msg = acdc_widgets_message_box.myMessageBox()
         msg.addShowInFileManagerButton(exp_path)
         msg.warning(
             self, 'Analysis inputs not found!',
@@ -3808,7 +3843,7 @@ class selectPathsSpotmax(QBaseDialog):
             '<i>Note that if you select multiple experiments I will show you '
             'only the first one that you selected.</i>'
         )
-        msg = acdc_widgets.myMessageBox()
+        msg = acdc_widgets_message_box.myMessageBox()
         msg.warning(
             self, 'No path selected!', html_func.paragraph(text)
         )
@@ -3817,7 +3852,7 @@ class selectPathsSpotmax(QBaseDialog):
         text = (
             '<b>You didn\'t select any path!</b> Do you want to cancel loading data?'
         )
-        msg = acdc_widgets.myMessageBox()
+        msg = acdc_widgets_message_box.myMessageBox()
         doClose, _ = msg.warning(
             self, 'No paths selected!', html_func.paragraph(text),
             buttonsTexts=(' Yes ', 'No')
@@ -3944,7 +3979,7 @@ class iniFileWidget(QBaseDialog):
         buttonsLayout = QHBoxLayout()
         buttonsLayout.addStretch(1)
 
-        okButton = acdc_widgets.okPushButton(' Ok ')
+        okButton = acdc_widgets_push_buttons.okPushButton(' Ok ')
         buttonsLayout.addWidget(okButton)
 
         okButton.clicked.connect(self.ok_cb)
@@ -4069,11 +4104,11 @@ class selectSpotsH5FileDialog(QBaseDialog):
         )
 
         buttonsLayout = QHBoxLayout()
-        okButton = acdc_widgets.okPushButton('Ok')
+        okButton = acdc_widgets_push_buttons.okPushButton('Ok')
         okButton.setShortcut(Qt.Key_Enter)
         buttonsLayout.addWidget(okButton, alignment=Qt.AlignRight)
 
-        cancelButton = acdc_widgets.cancelPushButton('Cancel')
+        cancelButton = acdc_widgets_push_buttons.cancelPushButton('Cancel')
         buttonsLayout.addWidget(cancelButton, alignment=Qt.AlignLeft)
         buttonsLayout.setContentsMargins(0, 20, 0, 0)
         mainLayout.addLayout(buttonsLayout)
@@ -4122,7 +4157,7 @@ class selectSpotsH5FileDialog(QBaseDialog):
             'You didn\'t select <b>any analysis run!</b><br><br>'
             'Do you want to cancel the process?'
         )
-        msg = acdc_widgets.myMessageBox()
+        msg = acdc_widgets_message_box.myMessageBox()
         doClose, _ = msg.warning(
             self, 'No files selected!', html_func.paragraph(text),
             buttonsTexts=(' Yes ', 'No')
@@ -4200,7 +4235,7 @@ class selectSpotsH5FileLayout(QVBoxLayout):
             item.setSelected(False)
 
 def getSelectedExpPaths(utilityName, parent=None):
-    msg = acdc_widgets.myMessageBox()
+    msg = acdc_widgets_message_box.myMessageBox()
     txt = html_func.paragraph("""
         After you click "Ok" on this dialog you will be asked
         to <b>select the experiment folders</b>, one by one.<br><br>
@@ -4215,7 +4250,7 @@ def getSelectedExpPaths(utilityName, parent=None):
         return
 
     expPaths = {}
-    mostRecentPath = acdc_myutils.getMostRecentPath()
+    mostRecentPath = acdc_filesystem.getMostRecentPath()
     while True:
         exp_path = QFileDialog.getExistingDirectory(
             parent, 'Select experiment folder containing Position_n folders',
@@ -4223,13 +4258,13 @@ def getSelectedExpPaths(utilityName, parent=None):
         )
         if not exp_path:
             break
-        acdc_myutils.addToRecentPaths(exp_path)
+        acdc_filesystem.addToRecentPaths(exp_path)
         pathScanner = io.expFolderScanner(homePath=exp_path)
         _exp_paths = pathScanner.getExpPathsWithPosFoldernames()
         
         expPaths = {**expPaths, **_exp_paths}
         mostRecentPath = exp_path
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         txt = html_func.paragraph("""
             Do you want to select <b>additional experiment folders</b>?
         """)
@@ -4247,7 +4282,7 @@ def getSelectedExpPaths(utilityName, parent=None):
 
     if len(expPaths) > 1 or multiplePos:
         # infoPaths = io.getInfoPosStatus(expPaths)
-        selectPosWin = acdc_apps.selectPositionsMultiExp(expPaths)
+        selectPosWin = acdc_dialogs_file_selection.selectPositionsMultiExp(expPaths)
         selectPosWin.exec_()
         if selectPosWin.cancel:
             return
@@ -4273,7 +4308,7 @@ class SpotsItemPropertiesDialog(QBaseDialog):
 
         self.setWindowTitle('Load spots table to visualize or edit')
 
-        layout = acdc_widgets.FormLayout()
+        layout = acdc_widgets_line_edits.FormLayout()
 
         row = 0
         h5fileCombobox = QComboBox()
@@ -4291,7 +4326,7 @@ class SpotsItemPropertiesDialog(QBaseDialog):
             Select which table you want to plot.
         """)
         h5FileInfoTxt = (f'{html_func.paragraph(body_txt)}')
-        self.dfSpotsFileWidget = acdc_widgets.formWidget(
+        self.dfSpotsFileWidget = acdc_widgets_line_edits.formWidget(
             h5fileCombobox, addInfoButton=True, labelTextLeft='Table to plot: ',
             parent=self, infoTxt=h5FileInfoTxt
         )
@@ -4309,8 +4344,8 @@ class SpotsItemPropertiesDialog(QBaseDialog):
         <b>Symbol</b> used to draw the spot.
         """)
         symbolInfoTxt = (f'{html_func.paragraph(symbolInfoTxt)}')
-        self.symbolWidget = acdc_widgets.formWidget(
-            acdc_widgets.pgScatterSymbolsCombobox(), addInfoButton=True,
+        self.symbolWidget = acdc_widgets_line_edits.formWidget(
+            acdc_widgets_combo_boxes.pgScatterSymbolsCombobox(), addInfoButton=True,
             labelTextLeft='Symbol: ', parent=self, infoTxt=symbolInfoTxt
         )
         if state is not None:
@@ -4323,8 +4358,8 @@ class SpotsItemPropertiesDialog(QBaseDialog):
         of this spots item.<br><br> Leave empty if you don't need a shortcut.
         """)
         shortcutInfoTxt = (f'{html_func.paragraph(shortcutInfoTxt)}')
-        self.shortcutWidget = acdc_widgets.formWidget(
-            acdc_widgets.ShortcutLineEdit(), addInfoButton=True,
+        self.shortcutWidget = acdc_widgets_line_edits.formWidget(
+            acdc_widgets_line_edits.ShortcutLineEdit(), addInfoButton=True,
             labelTextLeft='Shortcut: ', parent=self, infoTxt=shortcutInfoTxt
         )
         if state is not None:
@@ -4338,7 +4373,7 @@ class SpotsItemPropertiesDialog(QBaseDialog):
         specific for this annotation.
         """)
         descInfoTxt = (f'{html_func.paragraph(descInfoTxt)}')
-        self.descWidget = acdc_widgets.formWidget(
+        self.descWidget = acdc_widgets_line_edits.formWidget(
             QPlainTextEdit(), addInfoButton=True,
             labelTextLeft='Description: ', parent=self, infoTxt=descInfoTxt
         )
@@ -4347,11 +4382,11 @@ class SpotsItemPropertiesDialog(QBaseDialog):
         layout.addFormWidget(self.descWidget, row=row)
 
         row += 1
-        self.colorButton = acdc_widgets.myColorButton(color=(255, 0, 0))
+        self.colorButton = acdc_widgets_push_buttons.myColorButton(color=(255, 0, 0))
         self.colorButton.clicked.disconnect()
         self.colorButton.clicked.connect(self.selectColor)
         self.colorButton.setCursor(Qt.PointingHandCursor)
-        self.colorWidget = acdc_widgets.formWidget(
+        self.colorWidget = acdc_widgets_line_edits.formWidget(
             self.colorButton, addInfoButton=False, stretchWidget=False,
             labelTextLeft='Symbol color: ', parent=self, 
             widgetAlignment='left'
@@ -4365,11 +4400,11 @@ class SpotsItemPropertiesDialog(QBaseDialog):
         layout.addFormWidget(self.colorWidget, row=row)
         
         row += 1
-        self.sizeSpinBox = acdc_widgets.SpinBox()
+        self.sizeSpinBox = acdc_widgets_numeric_inputs.SpinBox()
         self.sizeSpinBox.setMinimum(1)
         self.sizeSpinBox.setValue(3)
 
-        self.sizeWidget = acdc_widgets.formWidget(
+        self.sizeWidget = acdc_widgets_line_edits.formWidget(
             self.sizeSpinBox, addInfoButton=False, stretchWidget=False,
             labelTextLeft='Symbol size: ', parent=self, 
             widgetAlignment='left'
@@ -4379,11 +4414,11 @@ class SpotsItemPropertiesDialog(QBaseDialog):
         layout.addFormWidget(self.sizeWidget, row=row)
         
         row += 1
-        self.penWidthSpinBox = acdc_widgets.SpinBox()
+        self.penWidthSpinBox = acdc_widgets_numeric_inputs.SpinBox()
         self.penWidthSpinBox.setMinimum(0)
         self.penWidthSpinBox.setValue(2)
 
-        self.penWidthWidget = acdc_widgets.formWidget(
+        self.penWidthWidget = acdc_widgets_line_edits.formWidget(
             self.penWidthSpinBox, addInfoButton=False, stretchWidget=False,
             labelTextLeft='Symbol weight: ', parent=self, 
             widgetAlignment='left'
@@ -4393,14 +4428,14 @@ class SpotsItemPropertiesDialog(QBaseDialog):
         layout.addFormWidget(self.penWidthWidget, row=row)
 
         row += 1
-        self.opacitySlider = acdc_widgets.sliderWithSpinBox(
+        self.opacitySlider = acdc_widgets_numeric_inputs.sliderWithSpinBox(
             isFloat=True, normalize=True
         )
         self.opacitySlider.setMinimum(0)
         self.opacitySlider.setMaximum(100)
         self.opacitySlider.setValue(0.3)
 
-        self.opacityWidget = acdc_widgets.formWidget(
+        self.opacityWidget = acdc_widgets_line_edits.formWidget(
             self.opacitySlider, addInfoButton=False, stretchWidget=True,
             labelTextLeft='Symbol opacity: ', parent=self
         )
@@ -4421,8 +4456,8 @@ class SpotsItemPropertiesDialog(QBaseDialog):
 
         buttonsLayout = QHBoxLayout()
 
-        self.okButton = acdc_widgets.okPushButton('  Ok  ')
-        cancelButton = acdc_widgets.cancelPushButton('Cancel')
+        self.okButton = acdc_widgets_push_buttons.okPushButton('  Ok  ')
+        cancelButton = acdc_widgets_push_buttons.cancelPushButton('Cancel')
 
         buttonsLayout.addStretch(1)
         buttonsLayout.addWidget(cancelButton)
@@ -4562,19 +4597,19 @@ class SelectFolderToAnalyse(QBaseDialog):
         infoLabel = QLabel(infoText)
         infoLabel.setAlignment(Qt.AlignCenter)
         
-        self.listWidget = acdc_widgets.listWidget()
+        self.listWidget = acdc_widgets_item_views.listWidget()
         self.listWidget.setSelectionMode(
             QAbstractItemView.SelectionMode.ExtendedSelection
         )
         if preSelectedPaths is not None:
             self.listWidget.addItems(preSelectedPaths)
         
-        buttonsLayout = acdc_widgets.CancelOkButtonsLayout()
+        buttonsLayout = acdc_widgets_push_buttons.CancelOkButtonsLayout()
 
-        delButton = acdc_widgets.delPushButton('Remove selected path(s)')
-        browseButton = acdc_widgets.browseFileButton(
+        delButton = acdc_widgets_push_buttons.delPushButton('Remove selected path(s)')
+        browseButton = acdc_widgets_push_buttons.browseFileButton(
             'Add folder...', openFolder=True, 
-            start_dir=acdc_myutils.getMostRecentPath()
+            start_dir=acdc_filesystem.getMostRecentPath()
         )
         
         buttonsLayout.insertWidget(3, delButton)
@@ -4624,7 +4659,7 @@ class SelectFolderToAnalyse(QBaseDialog):
         self.close()
     
     def warnNoValidPathsFound(self, selected_path):
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         txt = html_func.paragraph("""
             The selected path (see below) <b>does not contain any valid folder.</b><br><br>
             Please, make sure to select a Position folder, the Images folder 
@@ -4645,7 +4680,7 @@ class SelectFolderToAnalyse(QBaseDialog):
             posFoldersInfo = {}
             for pos in posFoldernames:
                 pos_path = os.path.join(exp_path, pos)
-                status = acdc_myutils.get_pos_status(pos_path)
+                status = acdc_filesystem.get_pos_status(pos_path)
                 posFoldersInfo[pos] = status
             infoPaths[exp_path] = posFoldersInfo
         return infoPaths
@@ -4654,15 +4689,15 @@ class SelectFolderToAnalyse(QBaseDialog):
         expPaths = {}
         selectedPaths = []
         for path in paths:
-            folder_type = acdc_myutils.determine_folder_type(path)     
+            folder_type = acdc_filesystem.determine_folder_type(path)     
             is_pos_folder, is_images_folder, folder_path = folder_type 
             if is_pos_folder or is_images_folder:
                 selectedPaths.append(folder_path)
             else:
-                expPaths[path] = acdc_myutils.get_pos_foldernames(path)
+                expPaths[path] = acdc_filesystem.get_pos_foldernames(path)
                 
         infoPaths = self.getInfoPosStatus(expPaths)
-        selectPosWin = acdc_apps.selectPositionsMultiExp(
+        selectPosWin = acdc_dialogs_file_selection.selectPositionsMultiExp(
             expPaths, 
             infoPaths=infoPaths, 
             parent=self
@@ -4679,9 +4714,9 @@ class SelectFolderToAnalyse(QBaseDialog):
         
     
     def addFolderPath(self, path):
-        acdc_myutils.addToRecentPaths(path)
+        acdc_filesystem.addToRecentPaths(path)
         
-        folder_type = acdc_myutils.determine_folder_type(path)     
+        folder_type = acdc_filesystem.determine_folder_type(path)     
         is_pos_folder, is_images_folder, folder_path = folder_type 
         if is_pos_folder:
             paths = [path]
@@ -4752,10 +4787,10 @@ class SetMeasurementsDialog(QBaseDialog):
         
         mainLayout = QVBoxLayout()
         
-        searchLineEdit = acdc_widgets.SearchLineEdit()
+        searchLineEdit = SearchLineEdit()
         
         showColNamesLabel = QLabel('Show column names')
-        colNamesToggle = acdc_widgets.Toggle()
+        colNamesToggle = acdc_widgets_push_buttons.Toggle()
         
         searchLayout = QHBoxLayout()
         searchLayout.addWidget(showColNamesLabel)
@@ -4796,18 +4831,18 @@ class SetMeasurementsDialog(QBaseDialog):
         self.setSelectedMeasurementsChecked(selectedMeasurements)
         
         additionalButtons = []
-        self.selectAllButton = acdc_widgets.selectAllPushButton()
+        self.selectAllButton = acdc_widgets_push_buttons.selectAllPushButton()
         self.selectAllButton.sigClicked.connect(self.setCheckedAll)
         additionalButtons.append(self.selectAllButton)
         
         if self.lastSelectionCp is not None:
-            self.loadLastSelButton = acdc_widgets.reloadPushButton(
+            self.loadLastSelButton = acdc_widgets_push_buttons.reloadPushButton(
                 '  Load last selection...  '
             )
             self.loadLastSelButton.clicked.connect(self.loadLastSelection)
             additionalButtons.append(self.loadLastSelButton)
             
-        buttonsLayout = acdc_widgets.CancelOkButtonsLayout(
+        buttonsLayout = acdc_widgets_push_buttons.CancelOkButtonsLayout(
             additionalButtons=additionalButtons
         )
             
@@ -4847,7 +4882,7 @@ class SetMeasurementsDialog(QBaseDialog):
                 self.lastSelectionCp, f'{tabKey};;{groupName}'
             )      
             
-            groupbox = acdc_widgets.SetMeasurementsGroupBox(
+            groupbox = acdc_dialogs_set_measurements.SetMeasurementsGroupBox(
                 groupName, metrics, parent=self, lastSelection=lastSelection,
                 itemsInfoUrls=itemsInfoUrls
             )
@@ -5022,7 +5057,7 @@ class EditResultsGropbox(QGroupBox):
         
         '----------------------------------------------------------------------'
         row = 0
-        self.editResultsToggle = acdc_widgets.Toggle()
+        self.editResultsToggle = acdc_widgets_push_buttons.Toggle()
         self.editResultsToggle.label = QLabel('Activate edits')
         gridLayout.addWidget(
             self.editResultsToggle.label, row, 0, alignment=Qt.AlignRight
@@ -5034,7 +5069,7 @@ class EditResultsGropbox(QGroupBox):
         
         '----------------------------------------------------------------------'
         row += 1
-        self.snapToMaxToggle = acdc_widgets.Toggle()
+        self.snapToMaxToggle = acdc_widgets_push_buttons.Toggle()
         self.snapToMaxToggle.setChecked(True)
         self.snapToMaxToggle.setEnabled(False)
         tooltipText = (
@@ -5070,7 +5105,7 @@ class EditResultsGropbox(QGroupBox):
         computeButton = widgets.computePushButton(
             'Compute features of new spots...'
         )
-        saveButton = acdc_widgets.savePushButton(
+        saveButton = acdc_widgets_push_buttons.savePushButton(
             'Save edited results'
         )
         buttonsLayout.addStretch(1)
@@ -5111,7 +5146,7 @@ class EditResultsGropbox(QGroupBox):
             To do so, click on the <code>Load results from previous analysis...</code> 
             button on the top-left of the tab. 
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         msg.warning(self, 'Results not loaded', txt)
 
     
@@ -5128,7 +5163,7 @@ class EditResultsGropbox(QGroupBox):
             edits.<br><br>
             Thank you for your patience!
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         msg.warning(self, 'Segmentation files mismatch', txt)
     
     def emitSigEditResultsToggled(self, checked):
@@ -5157,7 +5192,7 @@ class EditResultsGropbox(QGroupBox):
             <code>Text to add to new filenames</code> cannot be empty.<br><br>
             Please provide some text to add to the filenames, thanks.  
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         msg.warning(self, 'Text to add cannot be empty', txt)
         self.inputTextLineEdit.setStyleSheet('')
     
@@ -5166,7 +5201,7 @@ class EditResultsGropbox(QGroupBox):
             The loaded spots table was <b>not edited</b>.<br><br>  
             Are you sure you want to {action}?
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         noButton, yesButton = msg.warning(
             self, 'Loaded spots table was not edited', txt, 
             buttonsTexts=(
@@ -5184,7 +5219,7 @@ class EditResultsGropbox(QGroupBox):
             before saving the edited spots table.<br><br>
             Do you want to save the table without features?
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         noButton, yesButton = msg.warning(
             self, 'Loaded spots table was not edited', txt, 
             buttonsTexts=(
@@ -5260,18 +5295,18 @@ class SetupUnetTrainingDialog(QBaseDialog):
         
         row = 0
         paramsLayout.addWidget(QLabel('Ground-truth Experiments: '), row, 0)
-        self.selectExpPathsButton = acdc_widgets.editPushButton(
+        self.selectExpPathsButton = acdc_widgets_push_buttons.editPushButton(
             ' Select/view experiment folders... '
         )
         paramsLayout.addWidget(self.selectExpPathsButton, row, 1, 1, 2)
-        selectPosInfoButton = acdc_widgets.infoPushButton()
+        selectPosInfoButton = acdc_widgets_push_buttons.infoPushButton()
         paramsLayout.addWidget(selectPosInfoButton, row, 3)
         self.areExpPathsSetButton = widgets.IsFieldSetButton()
         paramsLayout.addWidget(self.areExpPathsSetButton , row, 4)
         
         row += 1
         paramsLayout.addWidget(QLabel('Spots channel names: '), row, 0)
-        self.selectChannelNamesButton = acdc_widgets.editPushButton(
+        self.selectChannelNamesButton = acdc_widgets_push_buttons.editPushButton(
             ' Select/view spots channel names... '
         )
         paramsLayout.addWidget(self.selectChannelNamesButton, row, 1, 1, 2)
@@ -5285,7 +5320,7 @@ class SetupUnetTrainingDialog(QBaseDialog):
         paramsLayout.addWidget(
             QLabel('Randomly choose train-validation: '), row, 0
         )
-        self.randomSplitToggle = acdc_widgets.Toggle()
+        self.randomSplitToggle = acdc_widgets_push_buttons.Toggle()
         paramsLayout.addWidget(
             self.randomSplitToggle, row, 1, 1, 2, alignment=Qt.AlignCenter
         )
@@ -5295,7 +5330,7 @@ class SetupUnetTrainingDialog(QBaseDialog):
         paramsLayout.addWidget(
             QLabel('Percentage of Positions for <b>training</b> '), row, 0
         )
-        self.trainPercSpinbox = acdc_widgets.DoubleSpinBox()
+        self.trainPercSpinbox = acdc_widgets_numeric_inputs.DoubleSpinBox()
         self.trainPercSpinbox.setMaximum(100)
         self.trainPercSpinbox.setSingleStep(5)
         self.trainPercSpinbox.setValue(80)
@@ -5305,7 +5340,7 @@ class SetupUnetTrainingDialog(QBaseDialog):
         paramsLayout.addWidget(
             QLabel('Percentage of Positions for <b>validation</b>: '), row, 0
         )
-        self.valPercSpinbox = acdc_widgets.DoubleSpinBox()
+        self.valPercSpinbox = acdc_widgets_numeric_inputs.DoubleSpinBox()
         self.valPercSpinbox.setMaximum(100)
         self.valPercSpinbox.setSingleStep(5)
         self.valPercSpinbox.setValue(20)
@@ -5313,7 +5348,7 @@ class SetupUnetTrainingDialog(QBaseDialog):
         
         row += 1
         paramsLayout.addWidget(QLabel('Training Positions: '), row, 0)
-        self.selectTrainPosButton = acdc_widgets.editPushButton(
+        self.selectTrainPosButton = acdc_widgets_push_buttons.editPushButton(
             ' Select/view experiment folders to use as training data... '
         )
         paramsLayout.addWidget(self.selectTrainPosButton, row, 1, 1, 2)
@@ -5325,7 +5360,7 @@ class SetupUnetTrainingDialog(QBaseDialog):
         
         row += 1
         paramsLayout.addWidget(QLabel('Validation Positions: '), row, 0)
-        self.selectValPosButton = acdc_widgets.editPushButton(
+        self.selectValPosButton = acdc_widgets_push_buttons.editPushButton(
             ' Select/view experiment folders to use as validation data... '
         )
         paramsLayout.addWidget(self.selectValPosButton, row, 1, 1, 2)
@@ -5337,7 +5372,7 @@ class SetupUnetTrainingDialog(QBaseDialog):
         
         row += 1
         paramsLayout.addWidget(QLabel('Ground-truth spots masks: '), row, 0)
-        self.selectMasksFilesButton = acdc_widgets.editPushButton(
+        self.selectMasksFilesButton = acdc_widgets_push_buttons.editPushButton(
             ' Select/view spots masks files... '
         )
         paramsLayout.addWidget(self.selectMasksFilesButton, row, 1, 1, 2)
@@ -5349,7 +5384,7 @@ class SetupUnetTrainingDialog(QBaseDialog):
         
         row += 1
         paramsLayout.addWidget(QLabel('Ground-truth spots coords: '), row, 0)
-        self.selectCoordsFilesButton = acdc_widgets.editPushButton(
+        self.selectCoordsFilesButton = acdc_widgets_push_buttons.editPushButton(
             ' Select/view spots coords files... '
         )
         paramsLayout.addWidget(self.selectCoordsFilesButton, row, 1, 1, 2)
@@ -5361,7 +5396,7 @@ class SetupUnetTrainingDialog(QBaseDialog):
         
         row += 1
         paramsLayout.addWidget(QLabel('Spot mask size: '), row, 0)
-        self.selectSpotMaskSizeButton = acdc_widgets.editPushButton(
+        self.selectSpotMaskSizeButton = acdc_widgets_push_buttons.editPushButton(
             ' Select/view spot mask size... '
         )
         paramsLayout.addWidget(self.selectSpotMaskSizeButton, row, 1, 1, 2)
@@ -5373,7 +5408,7 @@ class SetupUnetTrainingDialog(QBaseDialog):
         
         row += 1
         paramsLayout.addWidget(QLabel('Pixel size (XY): '), row, 0)
-        self.selectedPixelSizesButton = acdc_widgets.editPushButton(
+        self.selectedPixelSizesButton = acdc_widgets_push_buttons.editPushButton(
             ' Select/view XY pixel size... '
         )
         paramsLayout.addWidget(self.selectedPixelSizesButton, row, 1, 1, 2)
@@ -5396,17 +5431,17 @@ class SetupUnetTrainingDialog(QBaseDialog):
         
         row += 1
         paramsLayout.addWidget(QLabel('Augment images: '), row, 0)
-        self.augmentToggle = acdc_widgets.Toggle()
+        self.augmentToggle = acdc_widgets_push_buttons.Toggle()
         self.augmentToggle.setChecked(True)
         paramsLayout.addWidget(
             self.augmentToggle, row, 1, 1, 2, alignment=Qt.AlignCenter
         )
-        augmentInfoButton = acdc_widgets.infoPushButton()
+        augmentInfoButton = acdc_widgets_push_buttons.infoPushButton()
         paramsLayout.addWidget(augmentInfoButton, row, 3)
         
         row += 1
         paramsLayout.addWidget(QLabel('DoG filter (z,y,x) spot size: '), row, 0)
-        self.dogFilterSpotSizeWidget = acdc_widgets.VectorLineEdit()
+        self.dogFilterSpotSizeWidget = acdc_widgets_line_edits.VectorLineEdit()
         paramsLayout.addWidget(self.dogFilterSpotSizeWidget, row, 1, 1, 2)
         paramsLayout.addWidget(QLabel('pixel'), row, 3)
         
@@ -5424,11 +5459,11 @@ class SetupUnetTrainingDialog(QBaseDialog):
         
         row += 1
         paramsLayout.addWidget(QLabel('Pre-trained weights file: '), row, 0)
-        self.preTrainedWeightsFilepathControl = acdc_widgets.ElidingLineEdit()
+        self.preTrainedWeightsFilepathControl = acdc_widgets_line_edits.ElidingLineEdit()
         paramsLayout.addWidget(
             self.preTrainedWeightsFilepathControl, row, 1, 1, 2
         )
-        browseModelWeightsButton = acdc_widgets.browseFileButton(
+        browseModelWeightsButton = acdc_widgets_push_buttons.browseFileButton(
             ext={'PyTorch Model Weights': ['.pth']}, 
             title='Select spotMAX AI model weights',
             start_dir=os.path.expanduser('~/spotmax_appdata/unet_checkpoints'), 
@@ -5440,24 +5475,24 @@ class SetupUnetTrainingDialog(QBaseDialog):
         
         row += 1
         paramsLayout.addWidget(QLabel('Crop background: '), row, 0)
-        self.cropBkgrToggle = acdc_widgets.Toggle()
+        self.cropBkgrToggle = acdc_widgets_push_buttons.Toggle()
         self.cropBkgrToggle.setChecked(True)
         paramsLayout.addWidget(
             self.cropBkgrToggle, row, 1, 1, 2, alignment=Qt.AlignCenter
         )
-        cropBkgrInfoButton = acdc_widgets.infoPushButton()
+        cropBkgrInfoButton = acdc_widgets_push_buttons.infoPushButton()
         paramsLayout.addWidget(cropBkgrInfoButton, row, 3)
         
         row += 1
         paramsLayout.addWidget(QLabel('Crop background tolerance: '), row, 0)
-        self.cropBkgrPadWidget = acdc_widgets.SpinBox()
+        self.cropBkgrPadWidget = acdc_widgets_numeric_inputs.SpinBox()
         self.cropBkgrPadWidget.setValue(5)
         paramsLayout.addWidget(self.cropBkgrPadWidget, row, 1, 1, 2)
         paramsLayout.addWidget(QLabel('pixel'), row, 3)
         
         row += 1
-        self.cropYspinbox = acdc_widgets.SpinBox()
-        self.cropXspinbox = acdc_widgets.SpinBox()
+        self.cropYspinbox = acdc_widgets_numeric_inputs.SpinBox()
+        self.cropXspinbox = acdc_widgets_numeric_inputs.SpinBox()
         self.cropYspinbox.setValue(256)
         self.cropYspinbox.setMinimum(250)
         self.cropXspinbox.setValue(256)
@@ -5467,25 +5502,25 @@ class SetupUnetTrainingDialog(QBaseDialog):
         cropLayout.addWidget(self.cropXspinbox)
         paramsLayout.addWidget(QLabel('YX crops shape: '), row, 0)
         paramsLayout.addLayout(cropLayout, row, 1, 1, 2)
-        cropsShapeInfoButton = acdc_widgets.infoPushButton()
+        cropsShapeInfoButton = acdc_widgets_push_buttons.infoPushButton()
         paramsLayout.addWidget(cropsShapeInfoButton, row, 3)
         
         row += 1
-        self.maxNumCropsSpinbox = acdc_widgets.SpinBox()
+        self.maxNumCropsSpinbox = acdc_widgets_numeric_inputs.SpinBox()
         self.maxNumCropsSpinbox.setValue(-1)
         self.maxNumCropsSpinbox.setMinimum(-1)
         paramsLayout.addWidget(QLabel('Max number of crops per image: '), row, 0)
         paramsLayout.addWidget(self.maxNumCropsSpinbox, row, 1, 1, 2)
-        maxNumCropsInfoButton = acdc_widgets.infoPushButton()
+        maxNumCropsInfoButton = acdc_widgets_push_buttons.infoPushButton()
         paramsLayout.addWidget(maxNumCropsInfoButton, row, 3)
         
         row += 1
         paramsLayout.addWidget(QLabel('Folder where to save worflow: '), row, 0)
-        self.folderPathWorflowWidget = acdc_widgets.ElidingLineEdit()
+        self.folderPathWorflowWidget = acdc_widgets_line_edits.ElidingLineEdit()
         paramsLayout.addWidget(
             self.folderPathWorflowWidget, row, 1, 1, 2
         )
-        browseFolderWorkflowButton = acdc_widgets.browseFileButton(
+        browseFolderWorkflowButton = acdc_widgets_push_buttons.browseFileButton(
             openFolder=True, 
             title='Select where to save training workflow file'
         )
@@ -5496,7 +5531,7 @@ class SetupUnetTrainingDialog(QBaseDialog):
         
         row += 1
         paramsLayout.addWidget(QLabel('Workflow filename: '), row, 0)
-        self.workflowFilenameWidget = acdc_widgets.alphaNumericLineEdit()
+        self.workflowFilenameWidget = acdc_widgets_line_edits.alphaNumericLineEdit()
         self.workflowFilenameWidget.setAlignment(Qt.AlignCenter)
         now = datetime.datetime.now().strftime(r'%Y-%m-%d')
         default_filename = f'{now}_training_workflow'
@@ -5508,26 +5543,26 @@ class SetupUnetTrainingDialog(QBaseDialog):
         paramsLayout.setColumnStretch(1, 1)
         paramsLayout.setColumnStretch(3, 0)
         
-        buttonsLayout = acdc_widgets.CancelOkButtonsLayout()
+        buttonsLayout = acdc_widgets_push_buttons.CancelOkButtonsLayout()
         buttonsLayout.okButton.setText('Done, generate worflow files')
         
         buttonsLayout.okButton.clicked.connect(self.ok_cb)
         buttonsLayout.cancelButton.clicked.connect(self.close)
         
-        saveToWorkflowFileButton = acdc_widgets.savePushButton(
+        saveToWorkflowFileButton = acdc_widgets_push_buttons.savePushButton(
             'Save to workflow file...'
         )
         buttonsLayout.insertWidget(3, saveToWorkflowFileButton)
         
-        loadFromWorkflowFileButton = acdc_widgets.browseFileButton(
+        loadFromWorkflowFileButton = acdc_widgets_push_buttons.browseFileButton(
             'Load from workflow file...', 
             title='Select worflow INI file', 
             ext={'Training workflow file': ['.ini']},
-            start_dir=acdc_myutils.getMostRecentPath(),
+            start_dir=acdc_filesystem.getMostRecentPath(),
         )
         buttonsLayout.insertWidget(3, loadFromWorkflowFileButton)
         
-        helpButton = acdc_widgets.helpPushButton('Help...')
+        helpButton = acdc_widgets_push_buttons.helpPushButton('Help...')
         buttonsLayout.insertWidget(3, helpButton)
         
         mainLayout.addLayout(paramsLayout)
@@ -5876,7 +5911,7 @@ class SetupUnetTrainingDialog(QBaseDialog):
             workflowFolderpath = getexistingdirectory(
                 parent=self,
                 caption='Select folder where to save workflow file', 
-                basedir=acdc_myutils.getMostRecentPath()
+                basedir=acdc_filesystem.getMostRecentPath()
             )
             if not workflowFolderpath:
                 return
@@ -5890,7 +5925,7 @@ class SetupUnetTrainingDialog(QBaseDialog):
             selectedPaths = [path for path in selectedPaths if path]
             expPaths = acdc_load.get_unique_exp_paths(selectedPaths)
             for exp_path in expPaths:
-                pos_foldernames = acdc_myutils.get_pos_foldernames(exp_path)
+                pos_foldernames = acdc_filesystem.get_pos_foldernames(exp_path)
                 train_positions, val_positions = self._randomChoiceTrainValPos(
                     pos_foldernames
                 )
@@ -5958,7 +5993,7 @@ class SetupUnetTrainingDialog(QBaseDialog):
             if self.selectedSpotMaskSizes is None:
                 self.selectedSpotMaskSizes = {}
             
-            pos_foldernames = acdc_myutils.get_pos_foldernames(exp_path)
+            pos_foldernames = acdc_filesystem.get_pos_foldernames(exp_path)
             sample_pos = pos_foldernames[0]
             images_path = os.path.join(exp_path, sample_pos, 'Images')
             df_metadata = acdc_load.load_metadata_df(images_path)         
@@ -6112,7 +6147,7 @@ class SetupUnetTrainingDialog(QBaseDialog):
         self._showInfo(title, txt)
     
     def _showInfo(self, title, txt, commands=None):
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         txt = html_func.paragraph(txt)
         msg.information(self, title, txt, commands=commands)
     
@@ -6124,7 +6159,7 @@ class SetupUnetTrainingDialog(QBaseDialog):
             Position folders to use as ground-truth for the 
             training session.                          
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         msg.warning(self, 'Positions were not selected', txt)
     
     def warnDoGspotSizeNotValid(self):
@@ -6134,14 +6169,14 @@ class SetupUnetTrainingDialog(QBaseDialog):
             z-dimensions.<br><br>
             If you are working with 2D images, write 1.0 for the z-dimension.
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         msg.warning(self, 'Positions were not selected', txt)
     
     def warnWorflowFolderpathNotProvided(self):
         txt = html_func.paragraph("""
             You did not provide the <b>folder where to save the worflow</b>.</b>                     
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         msg.warning(self, 'Worflow folder path invalid', txt)
     
     def warnWorflowFolderpathNotEmpty(self, workflow_folderpath):
@@ -6149,7 +6184,7 @@ class SetupUnetTrainingDialog(QBaseDialog):
             The selected folder path of the <b>training workflow file is NOT empty</b>.<br><br>
             Please, choose an empty folder, thanks!                    
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         msg.warning(
             self, 'Worflow folder path invalid', txt, 
             path_to_browse=workflow_folderpath
@@ -6159,14 +6194,14 @@ class SetupUnetTrainingDialog(QBaseDialog):
         txt = html_func.paragraph("""
             The selected folder path of the <b>training workflow file does not exist.</b>                     
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         msg.warning(self, 'Worflow folder path invalid', txt)
     
     def warnWorkflowFilepathEmpty(self):
         txt = html_func.paragraph("""
             The entered filename for the <b>training workflow file is empty.</b>                     
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         msg.warning(self, 'Worflow filename empty', txt)
     
     def warnWorkflowFileExists(self, workflowFilepath):
@@ -6174,7 +6209,7 @@ class SetupUnetTrainingDialog(QBaseDialog):
             The <b>training workflow file already exists.</b><br><br>
             How do you want to proceed?                     
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         _, overwriteButton = msg.warning(
             self, 'Worflow file exists', txt, 
             buttonsTexts=('Cancel', 'Overwrite existing file'), 
@@ -6198,7 +6233,7 @@ class SetupUnetTrainingDialog(QBaseDialog):
             will be in a frozen state.<br> 
             {html_func.to_admonition(important_text, admonition_type='important')}                         
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         msg.warning(
             self, 'Data prep process starting now', txt, 
             buttonsTexts=('Cancel', 'Ok, let\'s go!')
@@ -6212,7 +6247,7 @@ class SetupUnetTrainingDialog(QBaseDialog):
             select the<br>
             spots channel names to use for the training session.                          
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         msg.warning(self, 'Spot channel names not selected', txt)
     
     def warnChannelNotSelectedForExpPath(self, exp_path):
@@ -6220,7 +6255,7 @@ class SetupUnetTrainingDialog(QBaseDialog):
             You did <b>not select any spots channel name</b> for the following 
             experiment folder path:<br>                         
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         msg.warning(
             self, 'Channel not selected', txt, 
             commands=(exp_path,), 
@@ -6232,7 +6267,7 @@ class SetupUnetTrainingDialog(QBaseDialog):
             You did <b>not select any {category} Position</b> for the following 
             experiment folder path:<br>                         
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         msg.warning(
             self, 'Channel not selected', txt, 
             commands=(exp_path,), 
@@ -6248,7 +6283,7 @@ class SetupUnetTrainingDialog(QBaseDialog):
             Selected spot masks size = {value}<br><br>
             Experiment folder path:<br>                
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         msg.warning(
             self, 'Channel not selected', txt, 
             commands=(exp_path,), 
@@ -6261,7 +6296,7 @@ class SetupUnetTrainingDialog(QBaseDialog):
             Click on <code>Select/view experiment folders to use as training data...</code> 
             to select them. 
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         msg.warning(self, 'Spot masks parameters not selected', txt)
     
     def warnValPosNotSelected(self):
@@ -6270,7 +6305,7 @@ class SetupUnetTrainingDialog(QBaseDialog):
             Click on <code>Select/view experiment folders to use as validation data...</code> 
             to select them.  
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         msg.warning(self, 'Spot masks parameters not selected', txt)
     
     def warnMasksParamsNotSelected(self):
@@ -6280,7 +6315,7 @@ class SetupUnetTrainingDialog(QBaseDialog):
             Click on either <code>Select/view spots coords files...</code> or 
             <code>Select/view spot mask size...</code> to fix this.    
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         msg.warning(self, 'Spot masks parameters not selected', txt)
     
     def warnSpotMasksNotSelectedForExpPath(self, exp_path):
@@ -6288,7 +6323,7 @@ class SetupUnetTrainingDialog(QBaseDialog):
             You did <b>not select any spots masks file</b> for the following 
             experiment folder path:<br>                         
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         msg.warning(
             self, 'Spot masks file not selected', txt, 
             commands=(exp_path,), 
@@ -6300,7 +6335,7 @@ class SetupUnetTrainingDialog(QBaseDialog):
             You did <b>not select any spots coords file</b> for the following 
             experiment folder path:<br>                         
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         msg.warning(
             self, 'Spot coords file not selected', txt, 
             commands=(exp_path,), 
@@ -6312,7 +6347,7 @@ class SetupUnetTrainingDialog(QBaseDialog):
             You did <b>not entered the pixel size</b> for the following 
             experiment folder path:<br>                         
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         msg.warning(
             self, 'Spot coords file not selected', txt, 
             commands=(exp_path,), 
@@ -6623,7 +6658,7 @@ class SetupUnetTrainingDialog(QBaseDialog):
             
             {note_admon}
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         _, yesButton, noButton = msg.question(
             self, 'Rescale images to same pixel size?', txt, 
             buttonsTexts=(
@@ -6753,7 +6788,7 @@ class SetupUnetTrainingDialog(QBaseDialog):
                 return False
         
         self.workflowFilepath = workflowFilepath
-        # acdc_myutils.addToRecentPaths(workflowFolderpath)
+        # acdc_filesystem.addToRecentPaths(workflowFolderpath)
         try:
             print('Generating SpotMAX AI training workflow files...')
             utils.generate_unet_training_workflow_files(
@@ -6785,7 +6820,7 @@ class SetupUnetTrainingDialog(QBaseDialog):
     
     def workflowFileCreated(self, workflowFilepath):
         title = 'Workflow file saved'
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         txt = html_func.paragraph("""
             Done!<br><br>
             Workflow file saved at the following location:<br>
@@ -6840,7 +6875,7 @@ class SelectInfoForEachExperimentDialog(QBaseDialog):
         
         if self._enable_autofill:
             autoFillLayout = QHBoxLayout()
-            autoFillToggle = acdc_widgets.Toggle()
+            autoFillToggle = acdc_widgets_push_buttons.Toggle()
             autoFillToggle.setChecked(True)
             autoFillLayout.addStretch(1)
             autoFillLayout.addWidget(QLabel('Autofill'))
@@ -6905,7 +6940,7 @@ class SelectInfoForEachExperimentDialog(QBaseDialog):
             expPathLabelRow = row
             
             if allow_add_field:
-                addFieldButton = acdc_widgets.addPushButton()
+                addFieldButton = acdc_widgets_push_buttons.addPushButton()
                 addFieldButton.setToolTip('Add new entry')
                 addFieldButton.clicked.connect(self.addField)
                 gridLayout.addWidget(addFieldButton, row, self._last_col)
@@ -6950,7 +6985,7 @@ class SelectInfoForEachExperimentDialog(QBaseDialog):
             channelsLayout = QGridLayout()
             for ch, channel in enumerate(channels_exp):
                 if ch > 0 and allow_add_field:
-                    delFieldButton = acdc_widgets.delPushButton()
+                    delFieldButton = acdc_widgets_push_buttons.delPushButton()
                     delFieldButton.addFieldButton = addFieldButton
                     self.gridLayout.addWidget(
                         delFieldButton, row, self._last_col
@@ -6984,7 +7019,7 @@ class SelectInfoForEachExperimentDialog(QBaseDialog):
                 browseFileButtonKwargs = {}
                 if add_browse_button:
                     start_dir = exp_path
-                    pos_foldernames = acdc_myutils.get_pos_foldernames(exp_path)
+                    pos_foldernames = acdc_filesystem.get_pos_foldernames(exp_path)
                     if rel_start_dir == 'Position':
                         start_dir = os.path.join(exp_path, pos_foldernames[0])
                     elif rel_start_dir == 'Images':
@@ -7002,7 +7037,7 @@ class SelectInfoForEachExperimentDialog(QBaseDialog):
                         'title': title, 
                         'start_dir': start_dir, 
                     }
-                    browseFileButton = acdc_widgets.browseFileButton(
+                    browseFileButton = acdc_widgets_push_buttons.browseFileButton(
                         **browseFileButtonKwargs
                     )                    
                     browseFileButton.sigPathSelected.connect(
@@ -7052,7 +7087,7 @@ class SelectInfoForEachExperimentDialog(QBaseDialog):
         gridLayout.setColumnStretch(5, 0)
         gridLayout.setRowStretch(0, 0)
         
-        buttonsLayout = acdc_widgets.CancelOkButtonsLayout()
+        buttonsLayout = acdc_widgets_push_buttons.CancelOkButtonsLayout()
         
         buttonsLayout.okButton.clicked.connect(self.ok_cb)
         buttonsLayout.cancelButton.clicked.connect(self.close)
@@ -7152,7 +7187,7 @@ class SelectInfoForEachExperimentDialog(QBaseDialog):
             alignment=Qt.AlignVCenter
         ) 
         
-        delFieldButton = acdc_widgets.delPushButton()
+        delFieldButton = acdc_widgets_push_buttons.delPushButton()
         delFieldButton.addFieldButton = addFieldButton
         self.gridLayout.addWidget(delFieldButton, nextRow, self._last_col)   
         delFieldButton.widgets = []
@@ -7173,7 +7208,7 @@ class SelectInfoForEachExperimentDialog(QBaseDialog):
 
         browseFileButtonKwargs = {}
         if self._add_browse_button:
-            browseFileButton = acdc_widgets.browseFileButton(
+            browseFileButton = acdc_widgets_push_buttons.browseFileButton(
                 **addFieldButton.browseFileButtonKwargs
             )                    
             browseFileButton.sigPathSelected.connect(
@@ -7283,7 +7318,7 @@ class SelectInfoForEachExperimentDialog(QBaseDialog):
         txt = f'{txt} folder(s).<br><br>Parent experiment folder path:'
         txt = html_func.paragraph(txt)
         
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         msg.warning(
             self, 'Selected file not valid', txt, 
             commands=(parentExpPath,), 
@@ -7331,7 +7366,7 @@ def setupSpotmaxAiTraining(qparent=None):
     
     workflowFilepath = win.workflowFilepath
     workflowFolderpath = os.path.dirname(workflowFilepath)
-    msg = acdc_widgets.myMessageBox(wrapText=False)
+    msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
     txt = html_func.paragraph("""
         Done! Training workflow <b>generated successfully</b>.<br><br>
         To run the worflow and train the SpotMAX AI model, run the command 
@@ -7404,11 +7439,11 @@ class AboutSpotMAXDialog(QBaseDialog):
             f'Installed in: <code>{spotmax_path}</code>'
         ))
         buttonsLayout.addStretch(1)
-        copyPathButton = acdc_widgets.copyPushButton('Copy path')
+        copyPathButton = acdc_widgets_push_buttons.copyPushButton('Copy path')
         copyPathButton.setTextToCopy(spotmax_path)
         buttonsLayout.addWidget(copyPathButton)
         
-        browseButton = acdc_widgets.showInFileManagerButton(setDefaultText=True)
+        browseButton = acdc_widgets_push_buttons.showInFileManagerButton(setDefaultText=True)
         browseButton.setPathToBrowse(os.path.dirname(spotmax_path))
         
         buttonsLayout.addWidget(browseButton)
@@ -7419,10 +7454,10 @@ class AboutSpotMAXDialog(QBaseDialog):
         
         self.setLayout(mainLayout)
 
-class QDialogBioimageIOModelParams(acdc_apps.QDialogModelParams):
+class QDialogBioimageIOModelParams(acdc_dialogs_model_params.QDialogModelParams):
     def __init__(self, posData=None, df_metadata=None, parent=None):
         from spotmax.BioImageIO import model
-        init_params, segment_params = acdc_myutils.getModelArgSpec(model)
+        init_params, segment_params = acdc_segm_models.getModelArgSpec(model)
         url = model.url_help()
         
         super().__init__(
@@ -7443,7 +7478,7 @@ class QDialogBioimageIOModelParams(acdc_apps.QDialogModelParams):
         initGroupboxLayout = (
             self.scrollArea.widget().layout().itemAt(0).widget().layout()
         )
-        reloadButton = acdc_widgets.reloadPushButton()
+        reloadButton = acdc_widgets_push_buttons.reloadPushButton()
         reloadButton.setToolTip(
             'Load model-specific additional parameters.'
         )
@@ -7536,7 +7571,7 @@ class QDialogBioimageIOModelParams(acdc_apps.QDialogModelParams):
     def kwargsToArgspecs(self, kwargs):
         argSpecs = []
         for key, value in kwargs.items():
-            argspec = acdc_myutils.ArgSpec(
+            argspec = acdc_segm_models.ArgSpec(
                 name=key, 
                 default=value, 
                 type=type(value),
@@ -7629,7 +7664,7 @@ class CustomSpotSizeDialog(QBaseDialog):
         groupBox.setLayout(formLayout)
         mainLayout.addWidget(groupBox)
         
-        buttonsLayout = acdc_widgets.CancelOkButtonsLayout()
+        buttonsLayout = acdc_widgets_push_buttons.CancelOkButtonsLayout()
         mainLayout.addSpacing(20)
         mainLayout.addLayout(buttonsLayout)
         
@@ -7737,7 +7772,7 @@ class CustomSpotSizeDialog(QBaseDialog):
             We recommend <b>increasing the radii to at least 3 pixels</b>.<br><br>
             Current <code>{formWidget.text()} = {spotMinSizeLabels}</code>
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         
         if askConfirm:
             buttonsTexts = ('Cancel process', 'Continue')

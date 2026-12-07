@@ -109,7 +109,12 @@ def run():
     DISPLAY_VERSION = parser_args['version']
     
     if DISPLAY_VERSION:
-        from cellacdc.myutils import get_info_version_text as acdc_info
+        from spotmax import ACDC_PACKAGE_LAYOUT
+        if ACDC_PACKAGE_LAYOUT:
+            from cellacdc.myutils.app_info import get_info_version_text as acdc_info
+        else:
+            # Cell-ACDC <= 1.9.0
+            from cellacdc.myutils import get_info_version_text as acdc_info
         acdc_info_txt = acdc_info()
         
         # info_txt = get_info_version_text(include_platform=False)

@@ -32,7 +32,7 @@ import skimage
 import skimage.io
 import skimage.color
 
-from . import GUI_INSTALLED
+from . import GUI_INSTALLED, ACDC_PACKAGE_LAYOUT
 
 if GUI_INSTALLED:
     import pyqtgraph as pg
@@ -42,8 +42,15 @@ if GUI_INSTALLED:
         QRect, QRectF, QThread, QMutex, QWaitCondition, QEventLoop
     )
 
-    from cellacdc import apps as acdc_apps
-    from cellacdc import widgets as acdc_widgets
+    if ACDC_PACKAGE_LAYOUT:
+        from cellacdc.shared.widgets import (
+            message_box as acdc_widgets_message_box,
+            push_buttons as acdc_widgets_push_buttons,
+        )
+    else:
+        # Cell-ACDC <= 1.9.0
+        from cellacdc import widgets as acdc_widgets_message_box
+        from cellacdc import widgets as acdc_widgets_push_buttons
 
     from . import dialogs, html_func, qtworkers
 
@@ -53,6 +60,19 @@ except ImportError:
     from cellacdc import data_structure_docs_url
     
 from cellacdc import myutils as acdc_myutils
+if ACDC_PACKAGE_LAYOUT:
+    from cellacdc.myutils import (
+        downloads as acdc_downloads,
+        filesystem as acdc_filesystem,
+        image_utils as acdc_image_utils,
+        segm_models as acdc_segm_models,
+    )
+else:
+    # Cell-ACDC <= 1.9.0
+    from cellacdc import myutils as acdc_downloads
+    from cellacdc import myutils as acdc_filesystem
+    from cellacdc import myutils as acdc_image_utils
+    from cellacdc import myutils as acdc_segm_models
 from cellacdc import load as acdc_load
 try:
     from cellacdc.regex import float_regex
@@ -526,7 +546,7 @@ def save_preprocessed_img_data(
         basename = f'{basename}_'
         
     if cast_to_dtype is not None:
-        img_data = acdc_myutils.float_img_to_dtype(img_data, cast_to_dtype)
+        img_data = acdc_image_utils.float_img_to_dtype(img_data, cast_to_dtype)
     
     if pad_width is not None:
         img_data = np.pad(img_data, pad_width)
@@ -841,7 +861,7 @@ class channelName:
                 Data loading may still be successfull, so the system will
                 still try to load data now.
             """)
-            msg = acdc_widgets.myMessageBox()
+            msg = acdc_widgets_message_box.myMessageBox()
             details = "\n".join(filenames)
             details = f'Files detected:\n\n{details}'
             msg.setDetailedText(details)
@@ -1295,12 +1315,12 @@ class expFolderScanner:
             For more information about the correct folder structure see 
             {html_func.href('here', data_structure_docs_url)}.
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
-        helpButton = acdc_widgets.helpPushButton('Help...')
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
+        helpButton = acdc_widgets_push_buttons.helpPushButton('Help...')
         msg.addButton(helpButton)
         helpButton.clicked.disconnect()
         helpButton.clicked.connect(
-            partial(acdc_myutils.browse_url, data_structure_docs_url)
+            partial(acdc_filesystem.browse_url, data_structure_docs_url)
         )
         msg.addShowInFileManagerButton(str(homePath))
         msg.warning(parent, 'No valid experiments found!', txt)
@@ -2764,7 +2784,7 @@ def getInfoPosStatus(expPaths):
         posFoldersInfo = {}
         for pos in posFoldernames:
             pos_path = os.path.join(exp_path, pos)
-            status = acdc_myutils.get_pos_status(pos_path)
+            status = acdc_filesystem.get_pos_status(pos_path)
             posFoldersInfo[pos] = status
         infoPaths[exp_path] = posFoldersInfo
     return infoPaths
@@ -2814,7 +2834,7 @@ class PathScanner:
 def browse_last_used_ini_folderpath():
     with open(last_used_ini_text_filepath, 'r') as txt:
         params_path = txt.read()
-    acdc_myutils.showInExplorer(os.path.dirname(params_path))
+    acdc_filesystem.showInExplorer(os.path.dirname(params_path))
 
 def save_last_used_ini_filepath(params_path: os.PathLike):
     with open(last_used_ini_text_filepath, 'w') as txt:
@@ -2834,7 +2854,7 @@ def download_unet_models():
     if not os.path.exists(unet2D_filepath):
         print('Downloading SpotMAX U-Net 2D model...')
         os.makedirs(unet2D_checkpoint_path, exist_ok=True)
-        acdc_myutils.download_url(
+        acdc_downloads.download_url(
             unet2D_url, unet2D_filepath, 
             file_size=unet2D_filesize_bytes, 
             desc='SpotMAX U-Net 2D', 
@@ -2845,7 +2865,7 @@ def download_unet_models():
     if not os.path.exists(unet3D_filepath):
         print('Downloading SpotMAX U-Net 3D model...')
         os.makedirs(unet3D_checkpoint_path, exist_ok=True)
-        acdc_myutils.download_url(
+        acdc_downloads.download_url(
             unet3D_url, unet3D_filepath, 
             file_size=unet3D_filesize_bytes, 
             desc='SpotMAX U-Net 3D', 
@@ -2864,7 +2884,7 @@ def _raise_missing_param_ini(missing_option, section):
 
 def nnet_get_defaults_missing_param(section_params, model_module, method):
     missing_params = []
-    init_args, segment_args = acdc_myutils.getModelArgSpec(model_module)    
+    init_args, segment_args = acdc_segm_models.getModelArgSpec(model_module)    
     if method == 'init':
         argspecs = init_args
     elif method == 'segment':
@@ -2887,7 +2907,7 @@ def nnet_get_defaults_missing_param(section_params, model_module, method):
 def nnet_params_from_ini_params(
         ini_params, sections, model_module, use_default_for_missing=False
     ):
-    argSpecs = acdc_myutils.getModelArgSpec(model_module)
+    argSpecs = acdc_segm_models.getModelArgSpec(model_module)
     params = {section.split('.')[1]: {} for section in sections}
     
     for s, section in enumerate(sections):

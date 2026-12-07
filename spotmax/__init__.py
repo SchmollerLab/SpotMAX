@@ -100,6 +100,26 @@ except Exception as err:
         _run_pip_commands(commands)
     print('Cell-ACDC installed')
 
+def _cellacdc_has_package_layout():
+    """Whether the installed Cell-ACDC has the package layout (versions
+    after 1.9.0, e.g., `cellacdc.shared.widgets`, `cellacdc.myutils.filesystem`).
+
+    Cell-ACDC <= 1.9.0 only has the old single modules (`cellacdc.widgets`,
+    `cellacdc.apps`, ...), while newer versions still serve those old paths
+    but with a `MovedWarning`. SpotMAX imports the new paths when this is
+    True and the old ones otherwise.
+    """
+    import importlib.util
+    try:
+        spec = importlib.util.find_spec('cellacdc.shared')
+    except Exception as err:
+        return False
+    # A namespace package (e.g., a leftover `cellacdc/shared/__pycache__` 
+    # folder after checking out an older Cell-ACDC) has no origin
+    return spec is not None and spec.origin is not None
+
+ACDC_PACKAGE_LAYOUT = _cellacdc_has_package_layout()
+
 try:
     from cellacdc import gui as acdc_gui
     from qtpy.QtGui import QFont
