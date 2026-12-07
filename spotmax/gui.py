@@ -42,16 +42,37 @@ except Exception as e:
 import cellacdc
 cellacdc.GUI_INSTALLED = True
 
-from cellacdc import gui as acdc_gui
-from cellacdc import apps as acdc_apps
-from cellacdc import widgets as acdc_widgets
+from . import ACDC_PACKAGE_LAYOUT
+if ACDC_PACKAGE_LAYOUT:
+    from cellacdc.gui.main_window import (
+        window as acdc_gui_window,
+        constants as acdc_gui_main_constants,
+    )
+    from cellacdc.shared.dialogs import generic as acdc_dialogs_generic
+    from cellacdc.shared.widgets import (
+        item_views as acdc_widgets_item_views,
+        message_box as acdc_widgets_message_box,
+        push_buttons as acdc_widgets_push_buttons,
+    )
+    from cellacdc.myutils import filesystem as acdc_filesystem
+    from cellacdc.myutils.misc import get_salute_string
+    from cellacdc.myutils.filesystem import determine_folder_type
+else:
+    # Cell-ACDC <= 1.9.0
+    from cellacdc import gui as acdc_gui_window
+    from cellacdc import gui as acdc_gui_main_constants
+    from cellacdc import apps as acdc_dialogs_generic
+    from cellacdc import widgets as acdc_widgets_item_views
+    from cellacdc import widgets as acdc_widgets_message_box
+    from cellacdc import widgets as acdc_widgets_push_buttons
+    from cellacdc import myutils as acdc_filesystem
+    from cellacdc.myutils import get_salute_string
+    from cellacdc.myutils import determine_folder_type
 from cellacdc import exception_handler
 from cellacdc import load as acdc_load
 from cellacdc import io as acdc_io
-from cellacdc.myutils import get_salute_string, determine_folder_type
 from cellacdc import qrc_resources
 from cellacdc import base_cca_dict
-from cellacdc import myutils as acdc_myutils
 
 from . import qtworkers, io, printl, dialogs
 from . import logs_path, html_path, html_func
@@ -105,13 +126,13 @@ PARAMS_SLOTS = {
     ),
 }
 
-SliderSingleStepAdd = acdc_gui.SliderSingleStepAdd
-SliderSingleStepSub = acdc_gui.SliderSingleStepSub
-SliderPageStepAdd = acdc_gui.SliderPageStepAdd
-SliderPageStepSub = acdc_gui.SliderPageStepSub
-SliderMove = acdc_gui.SliderMove
+SliderSingleStepAdd = acdc_gui_main_constants.SliderSingleStepAdd
+SliderSingleStepSub = acdc_gui_main_constants.SliderSingleStepSub
+SliderPageStepAdd = acdc_gui_main_constants.SliderPageStepAdd
+SliderPageStepSub = acdc_gui_main_constants.SliderPageStepSub
+SliderMove = acdc_gui_main_constants.SliderMove
 
-class spotMAX_Win(acdc_gui.guiWin):
+class spotMAX_Win(acdc_gui_window.guiWin):
     def __init__(self, app, executed=False, debug=False, **kwargs):
         super().__init__(app, **kwargs)
 
@@ -474,7 +495,7 @@ class spotMAX_Win(acdc_gui.guiWin):
         self.gui_createShowParamsDockButton()
 
     def gui_createShowParamsDockButton(self):
-        self.showParamsDockButton = acdc_widgets.expandCollapseButton()
+        self.showParamsDockButton = acdc_widgets_push_buttons.expandCollapseButton()
         self.showParamsDockButton.setToolTip('Analysis parameters')
         self.showParamsDockButton.setFocusPolicy(Qt.NoFocus)
         self.leftSideDocksLayout.addWidget(self.showParamsDockButton)
@@ -514,14 +535,14 @@ class spotMAX_Win(acdc_gui.guiWin):
             To do so, click on the <code>Open folder</code> button on the left of 
             the top toolbar (Ctrl+O) and choose an experiment folder to load. 
         """)
-        msg = acdc_widgets.myMessageBox()
+        msg = acdc_widgets_message_box.myMessageBox()
         msg.warning(self, 'Data not loaded', txt)
         
         return False
     
     def openUserProfileFolder(self):
         from . import user_profile_path
-        acdc_myutils.showInExplorer(user_profile_path)
+        acdc_filesystem.showInExplorer(user_profile_path)
     
     def loadAnalysisPathSelected(self):
         proceed = self.checkDataLoaded()
@@ -547,7 +568,7 @@ class spotMAX_Win(acdc_gui.guiWin):
             <br><br>
             Loaded segmentation file:
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         msg.warning(
             self, 'Loaded segmentation data is not valid ref. ch. masks', txt, 
             commands=(loaded_segm_filepath,), path_to_browse=path_to_browse
@@ -567,7 +588,7 @@ class spotMAX_Win(acdc_gui.guiWin):
             
             See below the present files sorted by similarity to requested file:
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         msg.warning(
             self, 'Reference channel features table not found', txt, 
             path_to_browse=spotmax_out_folder, 
@@ -670,7 +691,7 @@ class spotMAX_Win(acdc_gui.guiWin):
             If you need help with this, feel free to reach out on or 
             {html_func.href('GitHub page', issues_url)}.
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         msg.warning(self, 'No valid files found', txt)
     
     def addSpotsCoordinatesTriggered(self, checked=True, selected_file=None):
@@ -825,7 +846,7 @@ class spotMAX_Win(acdc_gui.guiWin):
             You probably <b>want to edit the results in those tables</b>.<br><br>
             Anyway, do you want to continue editing the loaded spots?
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         _, yesButton = msg.question(
             self, 'Editing detected spots', txt, 
             buttonsTexts=(
@@ -851,7 +872,7 @@ class spotMAX_Win(acdc_gui.guiWin):
     
     def warnAddingPointsOnProjection(self):
         self.zProjComboBoxBlinker.start()
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         txt = html_func.paragraph(f"""
             Adding points on a projection image is not allowed.
         """)
@@ -958,7 +979,7 @@ class spotMAX_Win(acdc_gui.guiWin):
     def _loadFromExperimentFolder(self, selectedPath):
         # Replaces cellacdc.gui._loadFromExperimentFolder
         self.funcDescription = 'scanning experiment paths'
-        self.progressWin = acdc_apps.QDialogWorkerProgress(
+        self.progressWin = acdc_dialogs_generic.QDialogWorkerProgress(
             title='Path scanner progress', parent=self,
             pbarDesc='Scanning experiment folder...'
         )
@@ -1083,7 +1104,7 @@ class spotMAX_Win(acdc_gui.guiWin):
         self.logger.info(f'{line_str}\n{txt}\n{close_str}')
         txt = html_func.paragraph(txt.replace('\n', '<br>'))
         txt = re.sub('`(.+)`', r'<code>\1</code>', txt)
-        msg = acdc_widgets.myMessageBox()
+        msg = acdc_widgets_message_box.myMessageBox()
         
         msg_args = (self, 'SpotMAX analysis finished', txt)
         getattr(msg, msg_func)(*msg_args, **msg_kwargs)
@@ -1114,7 +1135,7 @@ class spotMAX_Win(acdc_gui.guiWin):
                 {runNumberLastAnalysis} <b>have been updated</b> in the 
                 <code>Inspect and/or edit results</code> tab.
             """)
-            msg = acdc_widgets.myMessageBox(wrapText=False)
+            msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
             msg.information(
                 self, 'Loaded tables updated', txt, 
             )
@@ -1130,7 +1151,7 @@ class spotMAX_Win(acdc_gui.guiWin):
             <br><br>
             Have fun!
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         msg.question(self, 'How to visualize results', txt)
     
     def reOpenLogger(self):
@@ -1141,7 +1162,7 @@ class spotMAX_Win(acdc_gui.guiWin):
         txt = html_func.paragraph(
             'Do you want to visualize the results in the GUI?'
         )
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         _, yesButton = msg.question(
             self, 'Visualize results?', txt, buttonsTexts=('No', 'Yes')
         )
@@ -1160,7 +1181,7 @@ class spotMAX_Win(acdc_gui.guiWin):
         on the <code>Visualize detected spots from a previous analysis</code> 
         button on the left-side toolbar. 
     """)
-            msg = acdc_widgets.myMessageBox(wrapText=True)
+            msg = acdc_widgets_message_box.myMessageBox(wrapText=True)
             msg.warning(self, 'Data not loaded', txt)
             return
         
@@ -1255,7 +1276,7 @@ class spotMAX_Win(acdc_gui.guiWin):
             {options_list}<br>
             {important_note}
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         spotsButton = widgets.PointsLayerButton(' Detect spots')
         refChButton = widgets.ReferenceChannelButton(' Segment reference channel')
         bothButton = widgets.BothChannelsButton(' Both')
@@ -1425,7 +1446,7 @@ class spotMAX_Win(acdc_gui.guiWin):
         ):
         if not checked:
             return
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         msg.warning(
             self, 'Feature column not present', txt,
             detailsText=detailsText
@@ -1445,7 +1466,7 @@ class spotMAX_Win(acdc_gui.guiWin):
             'Overwrite existing file',
             'Overwrite in all loaded position folders'
         )
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         _, overwriteButton, overwriteNextButton = msg.warning(
             self, 'File exists', txt, 
             buttonsTexts=buttonsTexts, 
@@ -1575,7 +1596,7 @@ class spotMAX_Win(acdc_gui.guiWin):
                 Edited tables saved!<br><br>
                 See below the list of new files created.
             """)
-            msg = acdc_widgets.myMessageBox(
+            msg = acdc_widgets_message_box.myMessageBox(
                 wrapText=False, enlargeWidthFactor=2
             )
             msg.information(
@@ -1861,7 +1882,7 @@ class spotMAX_Win(acdc_gui.guiWin):
         )
 
     def warnTrueSpotsAutoTuneNotAdded(self):
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         txt = html_func.paragraph("""
             You did not add any points for true spots!<br><br>
             To perform auto-tuning, you need to add points that will be used 
@@ -1913,7 +1934,7 @@ class spotMAX_Win(acdc_gui.guiWin):
             nnet_input_data=None
         ):
         if self.progressWin is None:
-            self.progressWin = acdc_apps.QDialogWorkerProgress(
+            self.progressWin = acdc_dialogs_generic.QDialogWorkerProgress(
                 title='Cropping based on segm data', parent=self,
                 pbarDesc='Cropping based on segm data'
             )
@@ -2231,14 +2252,14 @@ class spotMAX_Win(acdc_gui.guiWin):
         return self.warnSpotsChWillBeIgnored(posData.user_ch_name, spotChEndname)
         
     def warnSpotsChWillBeIgnored(self, loaded, requested):
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         txt = html_func.paragraph(f"""
             You requested <code>{requested}</code> channel for the spots 
             image data (parameter `Spots channel end name`),<br>
             but you loaded the channel <code>{loaded}</code>.<br><br>
             How do you want to proceed?
         """)
-        continueWithLoadedButton = acdc_widgets.okPushButton(
+        continueWithLoadedButton = acdc_widgets_push_buttons.okPushButton(
             f'Continue with `{loaded}` data'
         )
         msg.warning(
@@ -2249,13 +2270,13 @@ class spotMAX_Win(acdc_gui.guiWin):
         
     def warnSpotsChNotProvided(self):
         posData = self.data[self.pos_i]
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         txt = html_func.paragraph(f"""
             You did not provide <b>any channel name for the spots image data</b>, 
             (parameter `Spots channel end name`).<br><br>
             How do you want to proceed?
         """)
-        continueWithLoadedButton = acdc_widgets.okPushButton(
+        continueWithLoadedButton = acdc_widgets_push_buttons.okPushButton(
             f'Continue with `{posData.user_ch_name}` data'
         )
         msg.warning(
@@ -2265,14 +2286,14 @@ class spotMAX_Win(acdc_gui.guiWin):
         return not msg.cancel
     
     def warnLoadedSegmDifferentFromRequested(self, loaded, requested):
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         txt = html_func.paragraph(f"""
             You loaded the segmentation file ending with <code>{loaded},</code> 
             but in the parameter `Cells segmentation end name`<br>
             you requested the file <code>{requested}</code>.<br><br>
             How do you want to proceed?
         """)
-        keepLoadedButton = acdc_widgets.okPushButton(
+        keepLoadedButton = acdc_widgets_push_buttons.okPushButton(
             f'Continue with `{loaded}`'
         )
         msg.warning(
@@ -2282,17 +2303,17 @@ class spotMAX_Win(acdc_gui.guiWin):
         return not msg.cancel
     
     def warnLoadedAcdcDfDifferentFromRequested(self, loaded, requested):
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         txt = html_func.paragraph(f"""
             You loaded the lineage table ending with <code>{loaded},</code> 
             but in the parameter `Table with lineage info end name`<br>
             you requested the table name <code>{requested}</code>.<br><br>
             How do you want to proceed?
         """)
-        loadRequestedButton = acdc_widgets.OpenFilePushButton(
+        loadRequestedButton = acdc_widgets_push_buttons.OpenFilePushButton(
             f'Load table `{requested}`'
         )
-        keepLoadedButton = acdc_widgets.okPushButton(
+        keepLoadedButton = acdc_widgets_push_buttons.okPushButton(
             f'Keep table `{loaded}`'
         )
         msg.warning(
@@ -2628,7 +2649,7 @@ class spotMAX_Win(acdc_gui.guiWin):
     
     def askReferenceChannelEndname(self):
         posData = self.data[self.pos_i]
-        selectChannelWin = acdc_widgets.QDialogListbox(
+        selectChannelWin = acdc_widgets_item_views.QDialogListbox(
             'Select channel to load',
             'Selec <b>reference channel</b> name:\n',
             posData.chNames, multiSelection=False, parent=self
@@ -2675,7 +2696,7 @@ class spotMAX_Win(acdc_gui.guiWin):
                 '"Spots channel end name" parameter not provided.'
             )
         
-        self.progressWin = acdc_apps.QDialogWorkerProgress(
+        self.progressWin = acdc_dialogs_generic.QDialogWorkerProgress(
             title='Preprocessing data', parent=self,
             pbarDesc='Preprocessing data across experiment'
         )
@@ -2699,7 +2720,7 @@ class spotMAX_Win(acdc_gui.guiWin):
         
         pbarDesc = 'Preprocessing data across time-points'
         if self.progressWin is None:
-            self.progressWin = acdc_apps.QDialogWorkerProgress(
+            self.progressWin = acdc_dialogs_generic.QDialogWorkerProgress(
                 title='Preprocessing data across time-points', parent=self,
                 pbarDesc=pbarDesc
             )
@@ -2742,7 +2763,7 @@ class spotMAX_Win(acdc_gui.guiWin):
             self, filepath='', channel='', images_path='', 
             loop_to_exist_on_finished=None
         ):
-        self.progressWin = acdc_apps.QDialogWorkerProgress(
+        self.progressWin = acdc_dialogs_generic.QDialogWorkerProgress(
             title='Loading image data', parent=self,
             pbarDesc='Loading image data'
         )
@@ -3177,7 +3198,7 @@ class spotMAX_Win(acdc_gui.guiWin):
         self.logger_write_func = self.logger.write
         
         if self.progressWin is None:
-            self.progressWin = acdc_apps.QDialogWorkerProgress(
+            self.progressWin = acdc_dialogs_generic.QDialogWorkerProgress(
                 title=self.funcDescription, parent=self,
                 pbarDesc=self.funcDescription
             )
@@ -3335,7 +3356,7 @@ class spotMAX_Win(acdc_gui.guiWin):
         if len(pathsToAnalyse) == 1:
             return pathsToAnalyse[0]
 
-        selectWin = acdc_widgets.QDialogListbox(
+        selectWin = acdc_widgets_item_views.QDialogListbox(
             'Select experiment to process',
             'You provided multiple experiment folders, but you can visualize '
             'only one at the time.\n\n'
@@ -3576,7 +3597,7 @@ class spotMAX_Win(acdc_gui.guiWin):
         
     def startTuneKernelWorker(self, kernel):
         if self.progressWin is None:
-            self.progressWin = acdc_apps.QDialogWorkerProgress(
+            self.progressWin = acdc_dialogs_generic.QDialogWorkerProgress(
                 title='Tuning parameters', parent=self,
                 pbarDesc='Tuning parameters'
             )
@@ -3641,7 +3662,7 @@ class spotMAX_Win(acdc_gui.guiWin):
             features. Features can be selected and viewed at the bottom of 
             the <code>Tune parameters<code> tab.
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         txt = html_func.paragraph(f"""
             Auto-tuning process finished. Results will be displayed on the 
             `Tune parameters` tab.<br>
@@ -3835,7 +3856,7 @@ class spotMAX_Win(acdc_gui.guiWin):
             <code>{self.lastLoadedIniFilepath}</code><br><br>
             Do you want to <b>update them</b> based on the loaded Position folder?
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         _, _, yesButton = msg.warning(
             self, 'Update parameters?', txt, 
             buttonsTexts=(
@@ -3850,7 +3871,7 @@ class spotMAX_Win(acdc_gui.guiWin):
     def askReferenceChannelName(self):
         refChEndName = ''
         ch_names = [ch for ch in self.ch_names if ch != self.user_ch_name]
-        selectChannelWin = acdc_widgets.QDialogListbox(
+        selectChannelWin = acdc_widgets_item_views.QDialogListbox(
             'Select reference channel',
             'Select reference channel:\n',
             ch_names, 
@@ -4034,7 +4055,7 @@ class spotMAX_Win(acdc_gui.guiWin):
             The analysis is still running (see progress in the terminal).<br><br>
             Are you sure you want to close and abort the analysis process?<br>
         """)
-        msg = acdc_widgets.myMessageBox(wrapText=False)
+        msg = acdc_widgets_message_box.myMessageBox(wrapText=False)
         noButton, yesButton = msg.warning(
             self, 'Analysis still running!', txt,
             buttonsTexts=(

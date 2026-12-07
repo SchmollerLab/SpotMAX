@@ -26,7 +26,16 @@ import skimage.feature
 from scipy.special import erf
 
 import cellacdc.io
-import cellacdc.myutils as acdc_myutils
+from . import ACDC_PACKAGE_LAYOUT
+if ACDC_PACKAGE_LAYOUT:
+    from cellacdc.myutils import (
+        app_info as acdc_app_info,
+        filesystem as acdc_filesystem,
+    )
+else:
+    # Cell-ACDC <= 1.9.0
+    from cellacdc import myutils as acdc_app_info
+    from cellacdc import myutils as acdc_filesystem
 import cellacdc.measure
 from cellacdc import base_cca_dict, base_cca_tree_dict
 from cellacdc.load import read_json
@@ -1309,7 +1318,7 @@ class _ParamsParser(_DataLoader):
         run_num_exp_path_processed = {}
         pbar_exp = tqdm(total=len(paths_to_analyse), ncols=100)
         for path_to_analyse in paths_to_analyse:
-            acdc_myutils.addToRecentPaths(
+            acdc_filesystem.addToRecentPaths(
                 path_to_analyse, logger=self.logger.info
             )
             pos_foldername = None
@@ -1323,7 +1332,7 @@ class _ParamsParser(_DataLoader):
             elif io.is_images_path(path_to_analyse):
                 images_path = path_to_analyse
                 pos_path = os.path.dirname(images_path)
-                if not acdc_myutils.is_pos_folderpath(pos_path):
+                if not acdc_filesystem.is_pos_folderpath(pos_path):
                     self._raise_pos_path_not_valid(images_path)
                 pos_foldername = os.path.basename(pos_path)
                 if pos_foldername.startswith('Position_'):
@@ -6692,7 +6701,7 @@ class Kernel(_ParamsParser):
         self.start_watchdog()
                
         version = read_version()
-        acdc_version = acdc_myutils.read_version()
+        acdc_version = acdc_app_info.read_version()
         
         print('='*100)
         self.logger.info(
