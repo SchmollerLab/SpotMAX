@@ -1,8 +1,10 @@
+import itertools
+
 import numpy as np
 import pandas as pd
 import skimage.measure
 
-from spotmax import core, pipe, transformations
+from spotmax import core, pipe, transformations, ZYX_FIT_COLS
 
 SHAPE = (12, 64, 64)
 ZYX_VOXEL_SIZE = np.array([0.3, 0.07, 0.07])
@@ -83,3 +85,22 @@ def test_check_merge_keeps_one_spot_per_peak():
     spot_ids = set(df.index.get_level_values('spot_id'))
     assert len(spot_ids & {1, 2}) == 1
     assert len(spot_ids & {3, 4}) == 1
+
+def test_spot_boxed_in_by_neighbours_is_not_dropped():
+    # The center spot (14) of a 3x3x3 grid cannot grow further because its 
+    # neighbours surround it. It must be kept and fitted anyway
+    grid = [
+        (6+dz, 30+dy, 30+dx) 
+        for dz, dy, dx in itertools.product((-2, 0, 2), (-4, 0, 4), (-4, 0, 4))
+    ]
+    spots_zyx = [*grid, (6, 50, 50)]
+    
+    df = run_spotfit(spots_zyx).droplevel(['frame_i', 'Cell_ID'])
+    
+    assert sorted(df.index) == list(range(1, len(spots_zyx)+1))
+    assert np.isfinite(df[ZYX_FIT_COLS].to_numpy()).all()
+    np.testing.assert_allclose(df.loc[14, ZYX_FIT_COLS], (6, 30, 30), atol=0.5)
+    assert df.at[14, 'spot_B_min'] < df.at[14, 'spotsize_limit']
+    assert df.at[14, 'A_fit'] > 0
+    # Spots 5 and 23 are boxed in only for a few steps, then grow again
+    assert (df.loc[[5, 23], 'spotsize_yx_radius_pxl'] == 7.5).all()

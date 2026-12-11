@@ -3671,7 +3671,8 @@ class SpotFIT(Spheroid):
         _spot_surf_stds = [0]*num_spots
         _spot_B_mins = [0]*num_spots
         _spot_A_maxs = [0]*num_spots
-        drop_spots_ids = set()
+        # id --> last step the spot grew
+        last_grow_step = {}
         for i in range(max_i+1):
             # Note that expanded_labels has id from df_spots_ID
             # expanded_labels = transformations.expand_labels(
@@ -3702,10 +3703,25 @@ class SpotFIT(Spheroid):
                     expanded_spot_mask, prev_iter_spot_mask
                 )
                 surf_vals = self.spots_img_local[s_obj.slice][local_spot_surf_mask]
-                if len(surf_vals) == 0:
-                    # drop_spots_ids.add(id)
+                is_boxed_in = len(surf_vals) == 0
+                if is_boxed_in and i < max_i:
+                    # Neighbours block growth for now, but it can grow again
+                    # later (e.g., when it reaches the next z-slice)
                     continue
-                    
+
+                if is_boxed_in:
+                    # Still boxed in at the last step --> stop it at the last
+                    # step it grew instead of dropping it. Its last surface
+                    # was above limit, so use the background instead
+                    # (empty if the ref. ch. mask is empty in this object)
+                    i_stop = last_grow_step.get(id, 0)
+                    surf_vals = backgr_vals
+                    if len(surf_vals) == 0:
+                        surf_vals = self.spots_img_local[s_obj.slice][s_obj.image]
+                else:
+                    i_stop = i
+                    last_grow_step[id] = i
+
                 surf_mean = surf_vals.mean()
 
                 if surf_mean > limit and i < max_i:
@@ -3716,19 +3732,22 @@ class SpotFIT(Spheroid):
                 # Index by row of df_spots_ID, not by regionprops position,
                 # because a spot missing from expanded_labels shifts the latter
                 c_idx = self.spot_ids.index(id)
-                self.spots_yx_size_um[c_idx] = ys+yvd*i
-                self.spots_z_size_um[c_idx] = zs+yvd*i
-                self.spots_yx_size_pxl[c_idx] = (ys+yvd*i)/yvd
-                self.spots_z_size_pxl[c_idx] = (zs+yvd*i)/zvd
+                self.spots_yx_size_um[c_idx] = ys+yvd*i_stop
+                self.spots_z_size_um[c_idx] = zs+yvd*i_stop
+                self.spots_yx_size_pxl[c_idx] = (ys+yvd*i_stop)/yvd
+                self.spots_z_size_pxl[c_idx] = (zs+yvd*i_stop)/zvd
                 # Insert grown spot into spots lab used for fitting
                 zyx_c = spots_centers[c_idx]
-                spots_3D_lab = self.insert_grown_spot_id(
-                    i, id, zyx_vox_dim, zyx_seed_size, zyx_c, 
-                    spots_3D_lab
-                )
-                raw_spot_surf_vals = (
-                    self.spots_img_local[s_obj.slice][local_spot_surf_mask]
-                )
+                if is_boxed_in:
+                    # Spheroids of neighbours inserted earlier can cover
+                    # its spheroid --> insert its own region instead
+                    spots_3D_lab[s_obj.slice][s_obj.image] = id
+                else:
+                    spots_3D_lab = self.insert_grown_spot_id(
+                        i_stop, id, zyx_vox_dim, zyx_seed_size, zyx_c,
+                        spots_3D_lab
+                    )
+                raw_spot_surf_vals = surf_vals
                 self.Bs_guess[c_idx] = np.median(raw_spot_surf_vals)
                 _spot_surf_5percentiles[c_idx] = np.quantile(raw_spot_surf_vals, 0.05)
                 _mean = raw_spot_surf_vals.mean()
