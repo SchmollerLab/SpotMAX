@@ -571,6 +571,7 @@ Post-analysis metrics
 * **Distance to closest spot (voxel)**: column name ``distance_to_closest_spot_voxel``.
   Euclidean distance in voxel coordinates to the closest spot within the same cell.
   The closest spot is selected using physical distance in micrometers; this value is the voxel-coordinate distance to that same spot.
+  In timelapse experiments, this and the following closest-spot columns consider only spots in the same frame.
 * **Distance to closest spot (micrometer)**: column name ``distance_to_closest_spot_um``.
   Physical Euclidean distance in micrometers to the closest spot within the same cell.
 * **Closest spot ID**: column name ``closest_spot_id``.
@@ -584,3 +585,5 @@ Post-analysis metrics
 * **Closest spot ID from fit coords**: column name ``closest_spot_id_fit``.
   ID of the closest spot within the same cell, selected using physical distance in micrometers.
   For cells containing only one spot, the value is missing.
+  In the three columns from fit coords, spots without fit coordinates (e.g., not fitted by spotFIT)
+  are ignored and their value is missing.
