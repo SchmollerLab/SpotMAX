@@ -385,7 +385,10 @@ def add_closest_spot_info(
     """Add closest-spot distances within each cell and the closest spot ID.
 
     The closest spot is selected using physical Euclidean distance in μm.
-    Both reported distances refer to that same spot.
+    Both reported distances refer to that same spot. If the index has a
+    `frame_i` level, spots are compared only within the same frame.
+    Spots with non-finite coordinates (e.g., spots without spotFIT
+    coordinates) are ignored and get missing values.
     """
     if suffix:
         coords_colnames = [f'{col}{suffix}' for col in coords_colnames]
@@ -406,13 +409,20 @@ def add_closest_spot_info(
     distance_um = np.full(n_rows, np.nan)
     closest_ids = np.full(n_rows, pd.NA, dtype=object)
     all_spot_ids = result.index.get_level_values(spot_level).to_numpy()
+    all_coords = result[coords_colnames].to_numpy(dtype=float)
 
-    for positions in result.groupby(level=cell_level, sort=False).indices.values():
+    levels = [
+        level for level in ('frame_i', cell_level)
+        if level in result.index.names
+    ]
+    for positions in result.groupby(level=levels, sort=False).indices.values():
         positions = np.asarray(positions)
+        coords = all_coords[positions]
+        is_finite = np.isfinite(coords).all(axis=1)
+        positions, coords = positions[is_finite], coords[is_finite]
         if len(positions) < 2:
             continue
 
-        coords = result.iloc[positions][coords_colnames].to_numpy(dtype=float)
         coords_um = coords * voxel_size
 
         distances, neighbors = cKDTree(coords_um).query(coords_um, k=2)
