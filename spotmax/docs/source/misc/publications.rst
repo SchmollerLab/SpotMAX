@@ -6,6 +6,8 @@ In the following publications authors used SpotMAX to analyse microscopy data:
 .. raw:: html
 
     <ol>
+      <li>Güleycan, L., et al. <i>Mitochondrial protein synthesis aberrations drive metabolic rewiring and stress signalling in ageing and disease</i>. <b>Nature Communications</b> (2026) DOI: <a href="https://doi.org/10.1038/s41467-026-81304-y">10.1038/s41467-026-81304-y</a>.</li><br>
+
       <li>Dengler, L., et al. <i>Swe1 delays cell cycle progression during impaired mitochondrial inheritance to promote mitochondrial homeostasis</i>. <b>bioRxiv</b> (2026) DOI: <a href="https://doi.org/10.64898/2026.09.18.752582">10.64898/2026.09.18.752582</a>.</li><br>
       
       <li>Dengler, L. , et al. <i>In the absence of mitochondrial fusion unequal segregation of mitochondria drives mtDNA loss</i>. <b>EMBO Reports</b> (2026) DOI: <a href="https://doi.org/10.1038/s44319-026-00794-5">10.1038/s44319-026-00794-5</a>.</li><br>
