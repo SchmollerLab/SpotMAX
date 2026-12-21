@@ -3552,7 +3552,9 @@ class SpotFIT(Spheroid):
                 
                 if single_RMSE <= pair_RMSE:
                     repeat_spotsize = True
-                    self.df_spots_ID = df_spots_ID.drop(index=narrowest_spot_id)
+                    self.df_spots_ID = self.df_spots_ID.drop(
+                        index=narrowest_spot_id
+                    )
                     dropped_coords.add(tuple(pair_coords[narrowest_spot_idx]))
                     continue
                 
@@ -3573,7 +3575,9 @@ class SpotFIT(Spheroid):
                     continue
                 
                 repeat_spotsize = True
-                self.df_spots_ID = df_spots_ID.drop(index=narrowest_spot_id)
+                self.df_spots_ID = self.df_spots_ID.drop(
+                    index=narrowest_spot_id
+                )
                 
                 dropped_coords.add(tuple(pair_coords[narrowest_spot_idx]))
                 
@@ -3621,7 +3625,6 @@ class SpotFIT(Spheroid):
 
         # Build spot mask and get background values
         num_spots = len(df_spots_ID)
-        self.num_spots = num_spots
         spots_centers = df_spots_ID[ZYX_LOCAL_EXPANDED_COLS].to_numpy()
         self.spots_centers = spots_centers
         spots_mask = self.get_spots_mask(
@@ -3687,7 +3690,7 @@ class SpotFIT(Spheroid):
 
             # Iterate spots to determine which ones should stop growing
             spots_rp = skimage.measure.regionprops(expanded_labels)
-            for o, s_obj in enumerate(spots_rp):
+            for s_obj in spots_rp:
                 id = s_obj.label
                 # Skip spots where we stopped growing
                 if id in stop_grow_ids:
@@ -3710,12 +3713,14 @@ class SpotFIT(Spheroid):
 
                 stop_grow_info.append((id, s_obj.image, s_obj.slice))
                 stop_grow_ids.append(id)
-                self.spots_yx_size_um[o] = ys+yvd*i
-                self.spots_z_size_um[o] = zs+yvd*i
-                self.spots_yx_size_pxl[o] = (ys+yvd*i)/yvd
-                self.spots_z_size_pxl[o] = (zs+yvd*i)/zvd
-                # Insert grown spot into spots lab used for fitting
+                # Index by row of df_spots_ID, not by regionprops position,
+                # because a spot missing from expanded_labels shifts the latter
                 c_idx = self.spot_ids.index(id)
+                self.spots_yx_size_um[c_idx] = ys+yvd*i
+                self.spots_z_size_um[c_idx] = zs+yvd*i
+                self.spots_yx_size_pxl[c_idx] = (ys+yvd*i)/yvd
+                self.spots_z_size_pxl[c_idx] = (zs+yvd*i)/zvd
+                # Insert grown spot into spots lab used for fitting
                 zyx_c = spots_centers[c_idx]
                 spots_3D_lab = self.insert_grown_spot_id(
                     i, id, zyx_vox_dim, zyx_seed_size, zyx_c, 
@@ -3724,16 +3729,16 @@ class SpotFIT(Spheroid):
                 raw_spot_surf_vals = (
                     self.spots_img_local[s_obj.slice][local_spot_surf_mask]
                 )
-                self.Bs_guess[o] = np.median(raw_spot_surf_vals)
-                _spot_surf_5percentiles[o] = np.quantile(raw_spot_surf_vals, 0.05)
+                self.Bs_guess[c_idx] = np.median(raw_spot_surf_vals)
+                _spot_surf_5percentiles[c_idx] = np.quantile(raw_spot_surf_vals, 0.05)
                 _mean = raw_spot_surf_vals.mean()
-                _spot_surf_means[o] = _mean
+                _spot_surf_means[c_idx] = _mean
                 _std = raw_spot_surf_vals.std()
-                _spot_surf_stds[o] = _std
+                _spot_surf_stds[c_idx] = _std
                 B_min = _mean-3*_std
-                _spot_B_mins[o] = B_min if B_min >= 0 else 0
+                _spot_B_mins[c_idx] = B_min if B_min >= 0 else 0
                 spot_values = self.spots_img_local[s_obj.slice][s_obj.image]
-                _spot_A_maxs[o] = spot_values.max()
+                _spot_A_maxs[c_idx] = spot_values.max()
                 
             prev_iter_expanded_lab = expanded_labels
             # print(stop_grow_ids)
@@ -3780,6 +3785,7 @@ class SpotFIT(Spheroid):
         self.spot_ids = [obj.label for obj in self.spots_rp]
         
         self.df_spots_ID = self.df_spots_ID.loc[self.spot_ids]
+        self.num_spots = len(self.spot_ids)
         
         # Used as a lower bound for B parameter in spotfit
         self.B_mins = _spot_B_mins
@@ -4018,19 +4024,16 @@ class SpotFIT(Spheroid):
             all_neigh_ids.append(neigh_ids)
             num_neigh.append(len(neigh_idx))
 
-        try:
-            self.df_intersect = pd.DataFrame({
-                'id': self.spot_ids,
-                'obj_id': obj_ids,
-                'num_intersect': num_intersect,
-                'num_neigh': num_neigh,
-                'intersecting_idx': all_intersect_idx,
-                'neigh_idx': all_neigh_idx,
-                'neigh_ids': all_neigh_ids}
-            ).sort_values('num_intersect')
-            self.df_intersect.index.name = 's'
-        except Exception as err:
-            import pdb; pdb.set_trace()
+        self.df_intersect = pd.DataFrame({
+            'id': self.spot_ids,
+            'obj_id': obj_ids,
+            'num_intersect': num_intersect,
+            'num_neigh': num_neigh,
+            'intersecting_idx': all_intersect_idx,
+            'neigh_idx': all_neigh_idx,
+            'neigh_ids': all_neigh_ids}
+        ).sort_values('num_intersect')
+        self.df_intersect.index.name = 's'
 
     def _quality_control(self):
         """
@@ -4076,6 +4079,9 @@ class SpotFIT(Spheroid):
                 s_coeffs = fitted_coeffs[s]
                 s_fit_data = model.func(z_s, y_s, x_s, s_coeffs, B=B_fit)
                 for n_s in obj_s_idxs:
+                    if n_s == s:
+                        # Own gaussian already added above
+                        continue
                     neigh_coeffs = fitted_coeffs[n_s]
                     s_fit_data += model.func(z_s, y_s, x_s, neigh_coeffs)
                 
@@ -4094,7 +4100,10 @@ class SpotFIT(Spheroid):
 
         # Automatic outliers detection
         NRMSEs = all_gof_metrics[:,5]
-        Q1, Q3 = np.quantile(NRMSEs, q=(0.25, 0.75))
+        # NRMSE is inf/NaN for spots with <= num_coeffs pixels (dof <= 0).
+        # Ignore them, otherwise QC_limit is NaN and every spot fails QC
+        finite_NRMSEs = np.where(np.isfinite(NRMSEs), NRMSEs, np.nan)
+        Q1, Q3 = np.nanquantile(finite_NRMSEs, q=(0.25, 0.75))
         IQR = Q3-Q1
         self.QC_limit = Q3 + (1.5*IQR)
 

@@ -2181,7 +2181,9 @@ def spotfit(
         List of DataFrames with additional spotFIT features columns 
         for each frame and ID of the segmented objects in `lab`. No matter 
         the value of `drop_peaks_too_close`, each DataFrame in this list 
-        will contain all the input spots. Returned only if `return_df` is False
+        will contain all the input spots, except those dropped by the
+        spotSIZE step or merged with `spots_masks_check_merge`.
+        Returned only if `return_df` is False
     
     df_spotfit : pandas.DataFrame 
         DataFrame with Cell_ID as index and all the spotFIT features as columns.
@@ -2191,7 +2193,9 @@ def spotfit(
     df_spotfit_iter0 : pandas.DataFrame 
         DataFrame with Cell_ID as index and all the spotFIT features as columns.
         No matter the value of `drop_peaks_too_close` this DataFrame will 
-        contain all the input spots. Returned only if `return_df` is True 
+        contain all the input spots, except those dropped by the spotSIZE
+        step or merged with `spots_masks_check_merge`.
+        Returned only if `return_df` is True
         
     See also
     --------

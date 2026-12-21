@@ -568,7 +568,7 @@ Post-analysis metrics
 * **Consecutive spots distance from fit coords (micrometer)**: column name ``consecutive_spots_distance_fit_um``.
   Euclidean distance between consecutive pairs of spots without a specific order.
   Unit is micrometers and the coordinates used are the fitted center from the spotFIT step.
-* **Distance to closest spot (voxel)**: column name ``distance_to_closest_spot_voxels``.
+* **Distance to closest spot (voxel)**: column name ``distance_to_closest_spot_voxel``.
   Euclidean distance in voxel coordinates to the closest spot within the same cell.
   The closest spot is selected using physical distance in micrometers; this value is the voxel-coordinate distance to that same spot.
 * **Distance to closest spot (micrometer)**: column name ``distance_to_closest_spot_um``.
@@ -576,7 +576,7 @@ Post-analysis metrics
 * **Closest spot ID**: column name ``closest_spot_id``.
   ID of the closest spot within the same cell, selected using physical distance in micrometers.
   For cells containing only one spot, the value is missing.
-* **Distance to closest spot from fit coords (voxel)**: column name ``distance_to_closest_spot_fit_voxels``.
+* **Distance to closest spot from fit coords (voxel)**: column name ``distance_to_closest_spot_fit_voxel``.
   Euclidean distance in voxel coordinates to the closest spot within the same cell.
   The closest spot is selected using physical distance in micrometers; this value is the voxel-coordinate distance to that same spot.
 * **Distance to closest spot from fit coords (micrometer)**: column name ``distance_to_closest_spot_fit_um``.
